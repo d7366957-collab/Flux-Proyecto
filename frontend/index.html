@@ -1,314 +1,425 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>FLUX - Copy Trading</title>
-    <!-- Librería de Iconos -->
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <!-- SDK de Telegram -->
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <!-- Nuestros Estilos -->
-    <link rel="stylesheet" href="css/styles.css">
-</head>
-<body>
 
-<div id="app">
-    <!-- HEADER GLOBAL -->
-    <header class="header">
-        <i class="ph ph-list icon-btn" onclick="toggleSidebar()"></i>
-        <div class="logo-container">
-            <h1 class="logo-text">FLUX</h1>
-            <span class="logo-sub">COPY TRADING</span>
-        </div>
-        <i class="ph ph-bell icon-btn"></i>
-    </header>
 
-    <!-- ========================================== -->
-    <!-- VISTA 1: HOME -->
-    <!-- ========================================== -->
-    <main id="view-home" class="view active">
-        <!-- Perfil -->
-        <div class="profile-section">
-            <img src="https://i.pravatar.cc/150?img=11" alt="User" class="avatar" id="userAvatar">
-            <div class="profile-info">
-                <h2 id="userName">Hola, Carlos 👋</h2>
-                <p class="user-id">ID: 78394215 <i class="ph ph-copy"></i></p>
-            </div>
-        </div>
 
-        <!-- Tarjeta de Saldo -->
-        <div class="balance-card">
-            <div class="balance-header">
-                <span>Saldo Total <i class="ph ph-eye"></i></span>
-                <i class="ph-fill ph-currency-eth eth-icon"></i>
-            </div>
-            <h1 class="total-amount" id="totalBalance">1,248.75 <span>USDT</span></h1>
-            <div class="balance-divider"></div>
-            <div class="balance-details">
-                <div class="detail-item">
-                    <i class="ph ph-gift gold-text"></i>
-                    <div>
-                        <span class="detail-label">Bono</span>
-                        <strong id="bonusBalance">10.00 USDT</strong>
-                    </div>
-                </div>
-                <div class="detail-item">
-                    <i class="ph ph-wallet gold-text"></i>
-                    <div>
-                        <span class="detail-label">Saldo Retirable</span>
-                        <strong class="green-text" id="withdrawableBalance">1,238.75 USDT</strong>
-                    </div>
-                </div>
-            </div>
-        </div>
+  
+  
+  
+  FLUX
+  
+  
+  
+  
+  
 
-        <!-- Operaciones Disponibles -->
-        <div class="operations-card">
-            <h3>Operaciones disponibles</h3>
-            <div class="op-list">
-                <div class="op-row"><span class="dot green"></span> Base diaria <strong>1</strong></div>
-                <div class="op-row"><span class="dot blue"></span> Referidos activos <strong>4</strong></div>
-                <div class="op-row"><span class="dot gold"></span> Operaciones de hoy <strong>5 / 5</strong></div>
-            </div>
-            <button class="btn-primary" onclick="openOperationModal()">
-                <i class="ph-fill ph-lightning"></i> OPERAR
-            </button>
-        </div>
 
-        <!-- Banner -->
-        <div class="banner-card">
-            <h4>Copy Trading Automático</h4>
-            <p>Tecnología que trabaja para ti</p>
-        </div>
-    </main>
 
-    <!-- ========================================== -->
-    <!-- VISTA 2: BILLETERA -->
-    <!-- ========================================== -->
-    <main id="view-wallet" class="view">
-        <div class="balance-card">
-            <div class="balance-header">
-                <span>Saldo Total <i class="ph ph-eye"></i></span>
-                <i class="ph-fill ph-currency-eth eth-icon"></i>
-            </div>
-            <h1 class="total-amount">1,248.75 <span>USDT</span></h1>
-            <div class="balance-divider"></div>
-            <div class="balance-details">
-                <div class="detail-item">
-                    <i class="ph ph-gift gold-text"></i>
-                    <div><span class="detail-label">Bono</span><strong>10.00 USDT</strong></div>
-                </div>
-                <div class="detail-item">
-                    <i class="ph ph-wallet gold-text"></i>
-                    <div><span class="detail-label">Saldo Retirable</span><strong class="green-text">1,238.75 USDT</strong></div>
-                </div>
-            </div>
-        </div>
-
-        <div class="action-buttons">
-            <button class="btn-deposit" onclick="switchView('deposit')"><i class="ph ph-arrow-down"></i> Depositar</button>
-            <button class="btn-withdraw" onclick="switchView('withdraw')"><i class="ph ph-arrow-up"></i> Retirar</button>
-        </div>
-
-        <div class="history-section">
-            <div class="history-header">
-                <h3>Historial de transacciones</h3>
-                <span>Ver todos ></span>
-            </div>
-            <div class="history-list">
-                <div class="history-item">
-                    <div class="icon-circle green-bg"><i class="ph ph-check"></i></div>
-                    <div class="history-info"><span>Ganancia</span><small>Hoy, 10:24</small></div>
-                    <div class="history-amount green-text">+1.24 USDT</div>
-                </div>
-                <div class="history-item">
-                    <div class="icon-circle green-bg"><i class="ph ph-arrow-down"></i></div>
-                    <div class="history-info"><span>Depósito</span><small>Ene 25, 2025</small></div>
-                    <div class="history-amount green-text">+50.00 USDT</div>
-                </div>
-                <div class="history-item">
-                    <div class="icon-circle red-bg"><i class="ph ph-arrow-up"></i></div>
-                    <div class="history-info"><span>Retiro</span><small>Ene 24, 2025</small></div>
-                    <div class="history-amount red-text">-20.00 USDT</div>
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <!-- ========================================== -->
-    <!-- VISTA 3: DEPÓSITO -->
-    <!-- ========================================== -->
-    <main id="view-deposit" class="view">
-        <div class="subview-header">
-            <i class="ph ph-arrow-left icon-btn" onclick="switchView('wallet')"></i>
-            <h2>Depositar USDT</h2>
-        </div>
-        <p class="center-text gray-text">Realiza un depósito para comenzar a operar y generar ganancias.</p>
+  
+  
+    
+      
+    
+    
+      FLUX
+      
+    
+    
+      
         
-        <div class="form-group">
-            <label>Red</label>
-            <select class="input-field">
-                <option>TRC20 (Recomendado)</option>
-                <option>BEP20</option>
-                <option>TON</option>
-            </select>
-        </div>
+      
+      
         
-        <div class="form-group">
-            <label>Dirección de depósito</label>
-            <div class="input-field copy-field">
-                <span id="depositAddress">TJ73HD8sQf2X9...a8KLMnP</span>
-                <i class="ph ph-copy icon-btn" onclick="copyAddress()"></i>
-            </div>
-        </div>
+      
+    
+  
 
-        <div class="qr-container">
-            <div class="qr-placeholder">QR AQUÍ</div>
-        </div>
+  
+  
+    
 
-        <div class="info-box gold-info">
-            <i class="ph-fill ph-warning-circle"></i>
-            <div>
-                <strong>Mínimo de depósito: 7 USDT</strong>
-                <p>Envía solo USDT por la red TRC20.</p>
-            </div>
-        </div>
+      
+      
+        
+          C
+          
+        
+        
+          Hola, Carlos 👋
+          ID: 78394215 
+        
+      
 
-        <button class="btn-primary full-width">Ya he depositado</button>
-    </main>
+      
+      
+        
+          ₿
+          
+            BTC / USDT
+            En vivo
+          
+        
+        
+          $67,432.10
+          +1.24%
+        
+      
 
-    <!-- ========================================== -->
-    <!-- VISTA 4: RETIRO -->
-    <!-- ========================================== -->
-    <main id="view-withdraw" class="view">
-        <div class="subview-header">
-            <i class="ph ph-arrow-left icon-btn" onclick="switchView('wallet')"></i>
-            <h2>Retirar USDT</h2>
-        </div>
-        <p class="center-text gray-text">Solicita un retiro a tu billetera.</p>
+      
+      
+        
+          Saldo Total
+          USDT
+        
+        
+          1,248.75
+        
+        
+          
+          
+        
+        
+          
+            Bono
+            10.00 USDT
+          
+          
+            Retirable
+            1,238.75 USDT
+          
+        
+      
 
-        <div class="balance-mini-card">
-            <span>Saldo disponible</span>
-            <h3>1,238.75 USDT</h3>
-        </div>
+      
+      
+        
+          Operaciones disponibles
+          5/5
+        
+        
+          
+            
+            Base diaria
+            1
+          
+          
+            
+            Operaciones por referidos
+            +4
+          
+          
+            
+            Usadas hoy
+            5
+          
+        
+        
+          
+          OPERAR AHORA
+        
+      
 
-        <div class="form-group">
-            <label>Dirección USDT (TRC20)</label>
-            <input type="text" class="input-field" placeholder="Ingresa la dirección de tu billetera">
-        </div>
+      
+      
+        
+          Últimas operaciones
+        
+        
+          
+        
+      
 
-        <div class="form-group">
-            <label>Monto (USDT)</label>
-            <input type="number" class="input-field" placeholder="Mínimo 3 USDT">
-        </div>
+    
+  
 
-        <div class="info-box gray-info">
-            <i class="ph-fill ph-info"></i>
-            <div>
-                <strong>Retiro mínimo: 3 USDT</strong>
-                <p>Los retiros se procesan en un plazo de 24 horas.</p>
-            </div>
-        </div>
+  
+  
+    
 
-        <button class="btn-primary full-width">Solicitar retiro</button>
-    </main>
+      
+        
+          Saldo Total
+          USDT
+        
+        
+          1,248.75
+        
+        
+          
+            Bono
+            10.00 USDT
+          
+          
+            Retirable
+            1,238.75 USDT
+          
+        
+      
 
-    <!-- ========================================== -->
-    <!-- VISTA 5: REFERIDOS -->
-    <!-- ========================================== -->
-    <main id="view-referrals" class="view">
-        <div class="subview-header">
-            <h2>Invita y Gana</h2>
-        </div>
-        <p class="center-text gray-text">Comparte tu enlace y gana comisiones por cada amigo.</p>
+      
+        
+          
+          Depositar
+        
+        
+          
+          Retirar
+        
+      
 
-        <div class="referral-card glass-card">
-            <h3>Tus Ganancias</h3>
-            <h1 class="gold-text">124.50 USDT</h1>
-            <p>Comisiones totales</p>
-        </div>
+      
+        
+          Historial de transacciones
+        
+        
+          
+        
+      
 
-        <div class="referral-stats">
-            <div class="stat-box glass-card">
-                <span>Amigos</span>
-                <strong>12</strong>
-            </div>
-            <div class="stat-box glass-card">
-                <span>Operaciones</span>
-                <strong>+4</strong>
-            </div>
-        </div>
+    
+  
 
-        <div class="form-group mt-20">
-            <label>Tu enlace de referido</label>
-            <div class="input-field copy-field">
-                <span>t.me/FluxBot?start=ref_12345</span>
-                <i class="ph ph-copy icon-btn"></i>
-            </div>
-        </div>
+  
+  
+    
 
-        <button class="btn-primary full-width">Compartir Enlace</button>
-    </main>
+      
+        Invita y Gana
+      
+      Comparte tu enlace y gana comisiones por cada amigo.
 
-    <!-- ========================================== -->
-    <!-- MODALES (Operación) -->
-    <!-- ========================================== -->
-    <div id="modal-operation" class="modal-overlay">
-        <div class="modal-content">
-            <!-- Pantalla de progreso -->
-            <div id="op-progress">
-                <div class="circle-animation">
-                    <div class="circle-spinner"></div>
-                    <i class="ph-fill ph-chart-line-up center-icon"></i>
-                </div>
-                <h2 class="op-title" id="modalTitle">Analizando mercado...</h2>
-                <p class="op-subtitle">El sistema está buscando las mejores oportunidades.</p>
-                
-                <div class="steps-container">
-                    <div class="step"><i class="ph-fill ph-check-circle green-text"></i> Analizando resultados...</div>
-                    <div class="step"><i class="ph-fill ph-check-circle green-text"></i> Cerrando operaciones...</div>
-                    <div class="step"><i class="ph-fill ph-check-circle green-text"></i> Calculando ganancias...</div>
-                    <div class="step"><i class="ph ph-spinner-gap"></i> Finalizando proceso...</div>
-                </div>
-            </div>
+      
+        Tus Ganancias
+        124.50 USDT
+        Comisiones totales
+      
 
-            <!-- Pantalla de resultado -->
-            <div id="op-result" class="hidden">
-                <div class="success-animation">
-                    <i class="ph-fill ph-check-circle big-check"></i>
-                </div>
-                <h2>¡Operación completada!</h2>
-                <p class="center-text gray-text">Todas las operaciones se han cerrado exitosamente.</p>
-                
-                <div class="result-card">
-                    <div class="result-row"><span>Inversión total</span><strong>124.00 USDT</strong></div>
-                    <div class="result-row"><span>Ganancia total</span><strong class="green-text">+1.24 USDT</strong></div>
-                </div>
-                
-                <button class="btn-primary full-width" onclick="closeOperationModal()">Volver al Inicio</button>
-            </div>
-        </div>
-    </div>
+      
+        
+          👥
+          12
+          Amigos
+        
+        
+          ⚡
+          +4
+          Operaciones
+        
+      
 
-    <!-- BARRA DE NAVEGACIÓN INFERIOR -->
-    <nav class="bottom-nav">
-        <div class="nav-item active" id="nav-home" onclick="switchView('home')">
-            <i class="ph-fill ph-house"></i><span>Inicio</span>
-        </div>
-        <div class="nav-item" onclick="openOperationModal()">
-            <i class="ph ph-lightning"></i><span>Operar</span>
-        </div>
-        <div class="nav-item" id="nav-referrals" onclick="switchView('referrals')">
-            <i class="ph ph-users"></i><span>Referidos</span>
-        </div>
-        <div class="nav-item" id="nav-wallet" onclick="switchView('wallet')">
-            <i class="ph ph-wallet"></i><span>Billetera</span>
-        </div>
-    </nav>
+      
+        TU ENLACE DE REFERIDO
+        
+          
+          
+            
+          
+        
+      
 
-</div>
+      
+        
+        COMPARTIR ENLACE
+      
 
-<script src="js/app.js"></script>
-</body>
-            </html>
+      
+        Cómo funciona
+        
+          1Comparte tu enlace
+          2Ellos se registran
+          3Ganas 10% para siempre
+        
+      
+
+    
+  
+
+  
+  
+    
+      
+        
+          
+          
+        
+        
+          BTC/USDT
+          67,432
+        
+      
+
+      Analizando mercado...
+      El sistema está buscando las mejores oportunidades.
+
+      
+
+      
+        ✓Conectando con el mercado...
+        ✓Ejecutando orden BTC/USDT...
+        ✓Calculando ganancias...
+        ✓Finalizando proceso...
+      
+    
+  
+
+  
+  
+    
+      
+        
+      
+      ¡Operación completada!
+      Todas las operaciones se han cerrado exitosamente.
+
+      
+        
+          Inversión total
+          124.00 USDT
+        
+        
+          Ganancia total
+          +1.24 USDT
+        
+      
+
+      
+        
+        +1.30%
+      
+
+      Volver al inicio
+    
+  
+
+  
+  
+    
+      
+        
+          
+        
+        Depositar USDT
+        
+      
+
+      Realiza un depósito para comenzar a operar y generar ganancias.
+
+      
+        
+          TRC
+          TRC20
+        
+        
+          BEP
+          BEP20
+        
+        
+          TON
+          TON
+        
+      
+
+      
+        Recomendado
+        Red más rápida y económica
+      
+
+      Dirección de depósito
+      
+        TQ7a3p9XbKfV8mNh2Ls4Wd6Yc1Zj5rUuE
+        
+          
+        
+      
+
+      
+        
+      
+
+      
+        !
+        
+          Mínimo de depósito: **7 USDT**
+          Envía solo USDT por la red TRC20.
+        
+      
+
+      Ya envié el depósito
+      Contactar soporte
+    
+  
+
+  
+  
+    
+      
+        
+          
+        
+        Retirar USDT
+        
+      
+
+      Solicita un retiro a tu billetera personal.
+
+      
+        Saldo disponible
+        1,238.75 USDT
+      
+
+      Red
+      
+        TRC20
+        BEP20
+        TON
+      
+
+      Dirección de tu billetera
+      
+        
+      
+
+      Monto (USDT)
+      
+        
+        MAX
+      
+
+      
+        i
+        
+          Retiro mínimo: **3 USDT**
+          Los retiros se procesan en un plazo de 24 horas.
+        
+      
+
+      Solicitar retiro
+    
+  
+
+  
+  
+    ✓
+    Listo
+  
+
+  
+  
+    
+  
+
+  
+  
+    
+      
+      Inicio
+    
+    
+      
+      Operar
+    
+    
+      
+      Referidos
+    
+    
+      
+      Billetera
