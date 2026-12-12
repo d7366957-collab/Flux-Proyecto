@@ -6,6 +6,9 @@
     <title>FLUX - Copy Trading</title>
     <link rel="stylesheet" href="css/styles.css">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <!-- NUEVO: Librería de iconos de criptomonedas (Spothq) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/icon.css">
 </head>
 <body>
     <div id="toast-container" class="toast-container"></div>
@@ -14,7 +17,8 @@
         <!-- HEADER SUPERIOR PERSISTENTE -->
         <header class="app-header">
             <div class="brand-logo">
-                <span class="logo-text">FLUX</span>
+                <!-- MODIFICADO: Reemplazado el texto por la imagen del logo -->
+                <img src="img/flux.webp" alt="FLUX" class="logo-img-header">
             </div>
             <div class="lang-selector-wrapper">
                 <button id="btn-lang-toggle" class="icon-btn" aria-label="Cambiar idioma">
@@ -73,11 +77,9 @@
                         <div class="balance-amount-big">$ <span id="home-total-balance">10.00</span></div>
                         <div class="currency-sub">USDT</div>
                     </div>
+                    <!-- MODIFICADO: Reemplazado el SVG de USDT por tu imagen 3D -->
                     <div class="usdt-badge-icon">
-                        <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
-                            <circle cx="16" cy="16" r="16" fill="#26A17B"/>
-                            <path d="M17.922 17.383v-.002c-.11.008-.677.042-1.942.042-1.01 0-1.721-.03-1.971-.042v.003c-3.888-.171-6.79-.848-6.79-1.658 0-.809 2.902-1.486 6.79-1.66v2.644c.254.018.982.061 1.988.061 1.207 0 1.812-.05 1.925-.06v-2.643c3.88.173 6.775.85 6.775 1.658 0 .81-2.895 1.485-6.775 1.657m0-3.59v-2.366h5.414V7.819H8.595v3.608h5.414v2.365c-4.4.202-7.709 1.074-7.709 2.118 0 1.044 3.309 1.915 7.709 2.118v7.582h3.913v-7.584c4.393-.202 7.694-1.073 7.694-2.116 0-1.043-3.301-1.914-7.694-2.117" fill="#FFF"/>
-                        </svg>
+                        <img src="img/moneda.webp" alt="USDT" class="coin-img">
                     </div>
                 </div>
 
@@ -136,11 +138,10 @@
                         </div>
                     </div>
 
-                    <button id="btn-execute-trade" class="btn-operate-neon">
+                    <!-- MODIFICADO: Botón con la clase btn-blue y la imagen del rayo -->
+                    <button id="btn-execute-trade" class="btn-operate-neon btn-operate-blue">
                         <div class="btn-operate-main">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-                            </svg>
+                            <img src="img/rayo.webp" alt="Rayo" class="btn-rayo-icon">
                             <span data-i18n="btn_operate">OPERAR</span>
                         </div>
                         <span class="btn-operate-sub" data-i18n="next_opportunity">TU PRÓXIMA OPORTUNIDAD</span>
@@ -227,7 +228,6 @@
                 <div class="history-section">
                     <h3 class="section-label" data-i18n="tx_history_title">Historial de Transacciones</h3>
                     <div id="transactions-list" class="tx-list">
-                        <!-- Ejemplo estático inicial que será reemplazado por app.js -->
                         <div class="tx-item">
                             <div class="tx-icon-circle green">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00FFA3" stroke-width="2.2">
@@ -394,16 +394,16 @@
                 <!-- Selector 4 Redes -->
                 <div class="network-pills" id="deposit-networks">
                     <button class="net-pill active" data-net="TRC20">
-                        <span class="net-dot trc"></span> TRC20
+                        <i class="icon icon-trx"></i> TRC20
                     </button>
                     <button class="net-pill" data-net="BEP20">
-                        <span class="net-dot bep"></span> BEP20
+                        <i class="icon icon-bnb"></i> BEP20
                     </button>
                     <button class="net-pill" data-net="TON">
-                        <span class="net-dot ton"></span> TON
+                        <i class="icon icon-ton"></i> TON
                     </button>
                     <button class="net-pill" data-net="ERC20">
-                        <span class="net-dot erc"></span> ERC20
+                        <i class="icon icon-eth"></i> ERC20
                     </button>
                 </div>
 
@@ -481,16 +481,16 @@
                 <!-- Selector 4 Redes Retiro -->
                 <div class="network-pills" id="withdraw-networks">
                     <button class="net-pill active" data-net="TRC20">
-                        <span class="net-dot trc"></span> TRC20
+                        <i class="icon icon-trx"></i> TRC20
                     </button>
                     <button class="net-pill" data-net="BEP20">
-                        <span class="net-dot bep"></span> BEP20
+                        <i class="icon icon-bnb"></i> BEP20
                     </button>
                     <button class="net-pill" data-net="TON">
-                        <span class="net-dot ton"></span> TON
+                        <i class="icon icon-ton"></i> TON
                     </button>
                     <button class="net-pill" data-net="ERC20">
-                        <span class="net-dot erc"></span> ERC20
+                        <i class="icon icon-eth"></i> ERC20
                     </button>
                 </div>
 
@@ -540,7 +540,7 @@
 
         </main>
 
-        <!-- MENÚ DE NAVEGACIÓN INFERIOR (4 ÍTEMS SIN PERFIL) -->
+        <!-- MENÚ DE NAVEGACIÓN INFERIOR (4 ÍTEMS) -->
         <nav class="bottom-nav">
             <button class="nav-item active" data-target="screen-home">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -657,4 +657,4 @@
 
     <script src="js/app.js"></script>
 </body>
-</html>
+                                </html>
