@@ -127,6 +127,14 @@ body {
 
 .logo-text.small { font-size: 1.25rem; }
 
+/* NUEVO: Logo del header con imagen */
+.logo-img-header {
+    height: 32px; /* Ajusta según el tamaño ideal para tu diseño */
+    width: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 0 8px rgba(0, 209, 255, 0.3));
+}
+
 .lang-selector-wrapper { position: relative; }
 
 .icon-btn {
@@ -246,11 +254,26 @@ body {
 .eye-btn { background: none; border: none; color: var(--text-secondary); cursor: pointer; display: inline-flex; padding: 2px; }
 .balance-amount-big { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.5px; color: #fff; }
 .currency-sub { font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-top: 2px; }
+
+/* MODIFICADO: Contenedor de la moneda */
 .usdt-badge-icon {
-    width: 44px; height: 44px; border-radius: 50%;
-    background: rgba(38, 161, 123, 0.15); border: 1px solid rgba(38, 161, 123, 0.45);
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 0 18px rgba(38, 161, 123, 0.3), inset 0 0 10px rgba(38, 161, 123, 0.1);
+    width: 46px; 
+    height: 46px; 
+    /* Quitamos el fondo y el borde para que se vea la moneda 3D limpia */
+    background: transparent; 
+    border: none;
+    display: flex; 
+    align-items: center; 
+    justify-content: center;
+}
+
+/* NUEVO: La imagen de la moneda */
+.usdt-badge-icon .coin-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    /* Un resplandor verde para que resalte sobre el fondo oscuro */
+    filter: drop-shadow(0 0 10px rgba(38, 161, 123, 0.6)); 
 }
 
 /* Pockets Grid */
@@ -394,11 +417,23 @@ body {
 .network-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
 .net-pill { background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-secondary); padding: 9px 4px; border-radius: var(--radius-sm); font-size: 0.76rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer; transition: 0.2s; }
 .net-pill.active { background: rgba(0, 209, 255, 0.16); border-color: var(--neon-cyan); color: #fff; box-shadow: 0 0 12px rgba(0, 209, 255, 0.25); }
+
+/* NUEVO: Iconos de redes */
 .net-dot { width: 8px; height: 8px; border-radius: 50%; }
 .net-dot.trc { background: #FF060A; }
 .net-dot.bep { background: #F3BA2F; }
 .net-dot.ton { background: #0098EA; }
 .net-dot.erc { background: #627EEA; }
+
+/* NUEVO: Ajuste para los iconos de la librería de criptomonedas */
+.net-pill i.icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px; /* Tamaño del icono */
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 4px;
+}
 
 .qr-showcase-wrapper { display: flex; justify-content: center; margin: 12px 0 18px; }
 .qr-white-box { background: #FFFFFF; padding: 14px; border-radius: 18px; position: relative; box-shadow: 0 0 30px rgba(0, 209, 255, 0.25); display: flex; align-items: center; justify-content: center; width: 196px; height: 196px; }
@@ -486,3 +521,36 @@ body {
 .op-step-item.active .step-state { color: var(--neon-cyan); }
 .op-step-item.done .step-state { color: var(--neon-green); }
 .motivational-quote { font-size: 0.76rem; font-style: italic; color: var(--text-secondary); }
+
+/* ==========================================================================
+   NUEVO: BOTÓN OPERAR AZUL (Con Rayo 3D)
+   ========================================================================== */
+
+/* Sobrescribimos el fondo verde por el azul cian brillante */
+.btn-operate-neon.btn-operate-blue {
+    background: linear-gradient(135deg, #0052FF 0%, #00D1FF 100%);
+    box-shadow: 0 6px 24px rgba(0, 82, 255, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+    animation: pulseNeonBlue 2.8s infinite;
+    color: #FFFFFF; /* Texto blanco para que contraste con el azul */
+}
+
+/* Ajustamos el color del texto secundario ("TU PRÓXIMA OPORTUNIDAD") */
+.btn-operate-neon.btn-operate-blue .btn-operate-sub {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* La imagen del rayo dentro del botón */
+.btn-operate-neon .btn-rayo-icon {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    /* Filtro para que el rayo brille en blanco/azul */
+    filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.8));
+    margin-top: -2px; /* Ajuste óptico para centrarlo con el texto */
+}
+
+/* Nueva animación de pulso en azul */
+@keyframes pulseNeonBlue {
+    0%, 100% { box-shadow: 0 6px 22px rgba(0, 82, 255, 0.35); }
+    50% { box-shadow: 0 6px 32px rgba(0, 209, 255, 0.65); }
+}
