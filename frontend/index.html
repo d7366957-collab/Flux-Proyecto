@@ -64,7 +64,7 @@
 
       <!-- ==================== 1. HOME (CASA) ==================== -->
       <section id="view-home" class="view active">
-        <!-- Perfil superior -->
+        <!-- Perfil superior (Nombre de Telegram) -->
         <div class="user-header">
           <div class="avatar-ring">
             <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
@@ -74,9 +74,9 @@
             </svg>
           </div>
           <div class="user-meta">
-            <div id="user-username" class="username">@trader</div>
+            <div id="user-username" class="username">Carlos</div>
             <div class="user-id-row">
-              <span>ID: <strong id="user-id">00000000</strong></span>
+              <span>ID: <strong id="user-id">78394215</strong></span>
               <button id="btn-copy-id" class="copy-mini" title="Copiar ID">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <rect x="9" y="9" width="13" height="13" rx="2"/>
@@ -99,7 +99,7 @@
                 </svg>
               </button>
             </div>
-            <div class="hero-amount" id="home-total-balance">$ 10.00</div>
+            <div class="hero-amount" id="home-total-balance">$ 15.00</div>
             <div class="currency-tag">USDT</div>
           </div>
           <!-- Emblema SVG Tether USDT -->
@@ -131,7 +131,7 @@
             </div>
             <div class="pocket-data">
               <span class="pocket-label" data-i18n="bonus_pocket">Bono</span>
-              <span class="pocket-value" id="home-bonus-balance">$ 10.00</span>
+              <span class="pocket-value" id="home-bonus-balance">$ 15.00</span>
               <span class="pocket-sub">USDT</span>
             </div>
           </div>
@@ -166,7 +166,7 @@
             </div>
             <div class="trade-stats">
               <h3 data-i18n="available_ops_title">Operaciones Disponibles</h3>
-              <p class="stat-line"><span data-i18n="daily_limit_label">Límite:</span> <strong id="home-daily-cap">1/5 ops/día</strong></p>
+              <p class="stat-line"><span data-i18n="daily_limit_label">Límite:</span> <strong id="home-daily-cap" data-i18n="daily_limit_val">5 operaciones al día</strong></p>
               <p class="stat-line"><span data-i18n="yield_label">Rendimiento:</span> <strong class="text-green">+1.2% — 2.0%</strong></p>
               <p class="stat-line muted" data-i18n="op_reset_note">+1 operación cada 24 horas</p>
               <p class="stat-highlight"><span data-i18n="ops_remaining">Operaciones disponibles:</span> <strong id="home-ops-count">1</strong></p>
@@ -210,13 +210,14 @@
           <p data-i18n="wallet_subtitle">Gestiona tus fondos de forma segura</p>
         </div>
 
+        <!-- Tarjeta Principal de Billetera: Solo Saldo Retirable -->
         <div class="card hero-balance-card">
           <div class="hero-balance-info">
             <div class="label-with-eye">
-              <span data-i18n="total_balance">Saldo Total</span>
+              <span data-i18n="wallet_withdrawable_title">Saldo retirable</span>
             </div>
-            <div class="hero-amount" id="wallet-total-balance">$ 10.00</div>
-            <div class="currency-tag">USDT • <span data-i18n="withdrawable_pocket">Retirable</span>: <strong id="wallet-withdrawable-inline" class="text-cyan">$ 0.00</strong></div>
+            <div class="hero-amount" id="wallet-withdrawable-balance">$ 0.00</div>
+            <div class="currency-tag">USDT • <span data-i18n="bonus_pocket">Bono</span>: <strong id="wallet-bonus-inline" class="text-green">$ 15.00</strong></div>
           </div>
           <div class="wallet-graphic">
             <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
@@ -249,9 +250,7 @@
         <div class="section-header-row">
           <h3 data-i18n="tx_history">Historial de Transacciones</h3>
         </div>
-        <div id="tx-list" class="tx-list">
-          <!-- Renderizado dinámicamente por app.js -->
-        </div>
+        <div id="tx-list" class="tx-list"></div>
       </section>
 
       <!-- ==================== 3. REFERIDOS ==================== -->
@@ -304,11 +303,11 @@
           </svg>
         </div>
 
-        <!-- Enlace de Referido -->
+        <!-- Enlace de Referido + Botón Compartir en Telegram -->
         <div class="card ref-link-card">
           <label class="input-label" data-i18n="your_ref_link">Tu enlace de referido</label>
           <div class="copy-box">
-            <input type="text" id="ref-link-input" readonly value="https://t.me/FluxTradeBot?start=ref_00000000" />
+            <input type="text" id="ref-link-input" readonly value="https://t.me/FluxTradeBot?start=ref_78394215" />
             <button id="btn-copy-ref-icon" class="btn-icon-square" aria-label="Copiar">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="9" y="9" width="13" height="13" rx="2"/>
@@ -316,13 +315,13 @@
               </svg>
             </button>
           </div>
-          <button id="btn-copy-ref-main" class="btn-primary-cyan">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
-              <polyline points="16 6 12 2 8 6"/>
-              <line x1="12" y1="2" x2="12" y2="15"/>
+
+          <button id="btn-share-telegram" class="btn-primary-cyan">
+            <!-- Logo SVG de Telegram -->
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M21.944 4.668a1.2 1.2 0 0 0-1.255-.203L2.825 11.41a1.2 1.2 0 0 0 .062 2.26l4.46 1.54 1.71 5.42a1.2 1.2 0 0 0 2.02.47l2.53-2.55 4.62 3.38a1.2 1.2 0 0 0 1.88-.72l2.14-14.9a1.2 1.2 0 0 0-.84-1.332zM9.45 14.77l8.53-7.66-6.85 9.1-.35 3.17-1.33-4.61z"/>
             </svg>
-            <span data-i18n="copy_link_btn">Copiar Enlace</span>
+            <span data-i18n="share_telegram_btn">Compartir en Telegram</span>
           </button>
         </div>
 
@@ -361,14 +360,14 @@
             <span class="step-num">2</span>
             <div class="step-info">
               <strong data-i18n="step_2_title">Ellos se registran</strong>
-              <span data-i18n="step_2_desc">Reciben 10 USDT de bono y comienzan a operar</span>
+              <span data-i18n="step_2_desc">Reciben 15 USDT de bono y comienzan a operar</span>
             </div>
           </div>
           <div class="step-row">
             <span class="step-num">3</span>
             <div class="step-info">
               <strong data-i18n="step_3_title">Ganas comisiones (5%)</strong>
-              <span data-i18n="step_3_desc">Y obtienes +1 operación extra por amigo (máx. 5/día)</span>
+              <span data-i18n="step_3_desc">Y obtienes una operación extra por amigo</span>
             </div>
           </div>
         </div>
@@ -381,15 +380,8 @@
           <p data-i18n="ranking_subtitle">Top traders y líderes de volumen en FLUX</p>
         </div>
 
-        <!-- Podio Top 3 SVG -->
-        <div class="card podium-card" id="podium-container">
-          <!-- Renderizado dinámicamente -->
-        </div>
-
-        <!-- Tabla de posiciones -->
-        <div id="ranking-list" class="ranking-list">
-          <!-- Renderizado dinámicamente -->
-        </div>
+        <div class="card podium-card" id="podium-container"></div>
+        <div id="ranking-list" class="ranking-list"></div>
       </section>
 
       <!-- ==================== 5. DEPÓSITO ==================== -->
@@ -399,31 +391,47 @@
           <p data-i18n="deposit_subtitle">Selecciona la red y envía tus fondos</p>
         </div>
 
-        <!-- Selector de Redes (TRC20, BEP20, TON, ERC20) -->
+        <!-- Selector de Redes con Logos SVG Reales -->
         <div class="network-tabs" id="deposit-networks">
           <button class="net-tab active" data-net="TRC20">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="12,2 22,8 12,22 2,8" stroke="#FF3B5C" stroke-width="2" fill="#FF3B5C" fill-opacity="0.2"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+              <polygon points="3,4 21,7 12,21" stroke="#FF3B5C" stroke-width="2" fill="#FF3B5C" fill-opacity="0.22"/>
+              <path d="M3 4L12 10L21 7M12 10L12 21" stroke="#FF3B5C" stroke-width="1.6"/>
+            </svg>
             <span>TRC20</span>
           </button>
+
           <button class="net-tab" data-net="BEP20">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="12,2 22,12 12,22 2,12" stroke="#F3BA2F" stroke-width="2" fill="#F3BA2F" fill-opacity="0.2"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+              <path d="M12 3L15.5 6.5L12 10L8.5 6.5L12 3Z" fill="#F3BA2F"/>
+              <path d="M17.5 8.5L21 12L17.5 15.5L14 12L17.5 8.5Z" fill="#F3BA2F"/>
+              <path d="M6.5 8.5L10 12L6.5 15.5L3 12L6.5 8.5Z" fill="#F3BA2F"/>
+              <path d="M12 14L15.5 17.5L12 21L8.5 17.5L12 14Z" fill="#F3BA2F"/>
+              <rect x="10.3" y="10.3" width="3.4" height="3.4" transform="rotate(45 12 12)" fill="#F3BA2F"/>
+            </svg>
             <span>BEP20</span>
           </button>
+
           <button class="net-tab" data-net="TON">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="4,5 20,5 12,21" stroke="#0098EA" stroke-width="2" fill="#0098EA" fill-opacity="0.2"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+              <path d="M5.5 6.5H18.5C20 6.5 20.9 8.1 20.1 9.4L13.3 20.2C12.7 21.1 11.3 21.1 10.7 20.2L3.9 9.4C3.1 8.1 4 6.5 5.5 6.5Z" stroke="#0098EA" stroke-width="2" fill="#0098EA" fill-opacity="0.2"/>
+              <path d="M12 6.5V20.5M6.5 10.5H17.5" stroke="#0098EA" stroke-width="1.6"/>
+            </svg>
             <span>TON</span>
           </button>
+
           <button class="net-tab" data-net="ERC20">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="12,2 19,12 12,16 5,12" stroke="#8C9EFF" stroke-width="2" fill="#8C9EFF" fill-opacity="0.2"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+              <polygon points="12,2.5 18.5,12 12,15.8 5.5,12" fill="#8C9EFF" fill-opacity="0.35" stroke="#8C9EFF" stroke-width="1.6"/>
+              <polygon points="12,17.2 18.5,13.5 12,21.8 5.5,13.5" fill="#8C9EFF" fill-opacity="0.7" stroke="#8C9EFF" stroke-width="1.4"/>
+            </svg>
             <span>ERC20</span>
           </button>
         </div>
 
         <!-- QR Vectorial Dinámico -->
         <div class="qr-stage">
-          <div class="qr-box" id="deposit-qr-svg">
-            <!-- SVG QR generado dinámicamente según red -->
-          </div>
+          <div class="qr-box" id="deposit-qr-svg"></div>
         </div>
 
         <!-- Dirección de depósito -->
@@ -450,7 +458,7 @@
         </div>
 
         <p class="footnote-info" data-i18n="deposit_footnote">
-          ⓘ Tu depósito será acreditado tras la verificación en la blockchain.
+          ⚡ Depósitos automáticos: una vez realizada la transacción, se acreditará de forma segura a tu saldo.
         </p>
       </section>
 
@@ -475,22 +483,40 @@
           </div>
         </div>
 
-        <!-- Redes de Retiro -->
+        <!-- Redes de Retiro con Logos SVG Reales -->
         <div class="network-tabs" id="withdraw-networks">
           <button class="net-tab active" data-net="TRC20">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="12,2 22,8 12,22 2,8" stroke="#FF3B5C" stroke-width="2" fill="#FF3B5C" fill-opacity="0.2"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+              <polygon points="3,4 21,7 12,21" stroke="#FF3B5C" stroke-width="2" fill="#FF3B5C" fill-opacity="0.22"/>
+              <path d="M3 4L12 10L21 7M12 10L12 21" stroke="#FF3B5C" stroke-width="1.6"/>
+            </svg>
             <span>TRC20</span>
           </button>
+
           <button class="net-tab" data-net="BEP20">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="12,2 22,12 12,22 2,12" stroke="#F3BA2F" stroke-width="2" fill="#F3BA2F" fill-opacity="0.2"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+              <path d="M12 3L15.5 6.5L12 10L8.5 6.5L12 3Z" fill="#F3BA2F"/>
+              <path d="M17.5 8.5L21 12L17.5 15.5L14 12L17.5 8.5Z" fill="#F3BA2F"/>
+              <path d="M6.5 8.5L10 12L6.5 15.5L3 12L6.5 8.5Z" fill="#F3BA2F"/>
+              <path d="M12 14L15.5 17.5L12 21L8.5 17.5L12 14Z" fill="#F3BA2F"/>
+              <rect x="10.3" y="10.3" width="3.4" height="3.4" transform="rotate(45 12 12)" fill="#F3BA2F"/>
+            </svg>
             <span>BEP20</span>
           </button>
+
           <button class="net-tab" data-net="TON">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="4,5 20,5 12,21" stroke="#0098EA" stroke-width="2" fill="#0098EA" fill-opacity="0.2"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+              <path d="M5.5 6.5H18.5C20 6.5 20.9 8.1 20.1 9.4L13.3 20.2C12.7 21.1 11.3 21.1 10.7 20.2L3.9 9.4C3.1 8.1 4 6.5 5.5 6.5Z" stroke="#0098EA" stroke-width="2" fill="#0098EA" fill-opacity="0.2"/>
+              <path d="M12 6.5V20.5M6.5 10.5H17.5" stroke="#0098EA" stroke-width="1.6"/>
+            </svg>
             <span>TON</span>
           </button>
+
           <button class="net-tab" data-net="ERC20">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="12,2 19,12 12,16 5,12" stroke="#8C9EFF" stroke-width="2" fill="#8C9EFF" fill-opacity="0.2"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+              <polygon points="12,2.5 18.5,12 12,15.8 5.5,12" fill="#8C9EFF" fill-opacity="0.35" stroke="#8C9EFF" stroke-width="1.6"/>
+              <polygon points="12,17.2 18.5,13.5 12,21.8 5.5,13.5" fill="#8C9EFF" fill-opacity="0.7" stroke="#8C9EFF" stroke-width="1.4"/>
+            </svg>
             <span>ERC20</span>
           </button>
         </div>
@@ -536,6 +562,10 @@
           </svg>
           <span data-i18n="withdraw_usdt_btn">Retirar USDT</span>
         </button>
+
+        <p class="footnote-info" data-i18n="withdraw_footnote">
+          ⚡ Retiros automáticos: procesados de forma instantánea sin validación manual de administrador.
+        </p>
       </section>
 
       <!-- ==================== 7. OPERACIÓN EN CURSO (15 SEGUNDOS) ==================== -->
@@ -549,7 +579,6 @@
           </button>
         </div>
 
-        <!-- Progreso Circular SVG -->
         <div class="progress-ring-wrapper">
           <svg class="progress-ring" width="176" height="176" viewBox="0 0 180 180">
             <defs>
@@ -571,7 +600,6 @@
           <p id="trade-status-sub" data-i18n="analyzing_sub">Nuestro algoritmo está evaluando las mejores oportunidades para ti.</p>
         </div>
 
-        <!-- Lista de etapas -->
         <div class="trade-steps-list">
           <div class="t-step" id="t-step-1">
             <div class="t-step-icon">
@@ -614,7 +642,6 @@
           </div>
         </div>
 
-        <!-- Resultado final (aparece al llegar al 100%) -->
         <div id="trade-result-banner" class="trade-result-card hidden">
           <div class="result-badge" data-i18n="op_completed">¡Operación Exitosa!</div>
           <div class="result-profit" id="trade-profit-amount">+ $ 0.00 USDT</div>
@@ -629,7 +656,7 @@
 
     </main>
 
-    <!-- BOTÓN FLOTANTE DE SOPORTE (Solo visible en Billetera, Depósito y Retiro) -->
+    <!-- BOTÓN FLOTANTE DE SOPORTE (Solo en Billetera, Depósito y Retiro) -->
     <a id="floating-support" class="floating-support hidden" href="https://t.me/FluxSoporteOficial" target="_blank" rel="noopener" aria-label="Soporte">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#05131E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
@@ -637,7 +664,7 @@
       <span data-i18n="support_btn">Soporte</span>
     </a>
 
-    <!-- NAVEGACIÓN INFERIOR (4 PANTALLAS: CASA / REFERIDOS / RANKING / BILLETERA) -->
+    <!-- NAVEGACIÓN INFERIOR -->
     <nav id="bottom-nav" class="bottom-nav">
       <button class="nav-item active" data-target="home">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
