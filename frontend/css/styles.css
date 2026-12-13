@@ -2,14 +2,14 @@
    VARIABLES & PALETA EXACTA FLUX
    ========================================================================== */
 :root {
-    --bg-ocean: #060B19;
+    --bg-ocean: #020408; /* Fondo negro profundo */
     --bg-ocean-light: #0B142C;
     --neon-cyan: #00D1FF;
     --neon-green: #00FFA3;
-    --glass-bg: rgba(13, 25, 52, 0.45); /* Más transparente para que se vea el fondo */
+    --glass-bg: rgba(13, 25, 52, 0.6); /* Cristal azul oscuro */
     --glass-bg-strong: rgba(10, 20, 42, 0.85);
-    --glass-border: rgba(0, 209, 255, 0.2);
-    --glass-border-bright: rgba(0, 209, 255, 0.5);
+    --glass-border: rgba(0, 209, 255, 0.4); /* Borde eléctrico */
+    --glass-border-bright: rgba(0, 209, 255, 0.6);
     --text-primary: #FFFFFF;
     --text-secondary: #8FA3C8;
     --text-muted: #5A6E94;
@@ -21,7 +21,7 @@
 }
 
 /* ==========================================================================
-   RESET Y BASE (Fondo Premium)
+   RESET Y BASE (Fondo Negro Profundo)
    ========================================================================== */
 * {
     box-sizing: border-box;
@@ -33,12 +33,10 @@
 body {
     font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     background-color: var(--bg-ocean);
-    /* Fondo con textura cristalina y luces volumétricas */
+    /* Resplandor azul sutil abajo para dar profundidad */
     background-image: 
-        radial-gradient(circle at 20% 10%, rgba(0, 209, 255, 0.12) 0%, transparent 40%),
-        radial-gradient(circle at 80% 90%, rgba(0, 255, 163, 0.08) 0%, transparent 40%),
-        linear-gradient(135deg, rgba(6, 11, 25, 0.9) 0%, rgba(4, 8, 18, 0.95) 100%),
-        url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000&auto=format&fit=crop'); /* Textura sutil */
+        radial-gradient(circle at 50% 100%, rgba(0, 209, 255, 0.15) 0%, transparent 60%),
+        linear-gradient(180deg, #020408 0%, #060B19 100%);
     background-size: cover;
     background-position: center;
     background-attachment: fixed;
@@ -207,16 +205,13 @@ body {
     backdrop-filter: blur(24px); /* Desenfoque profundo */
     -webkit-backdrop-filter: blur(24px);
     
-    /* Efecto de Cristal 3D: Borde superior brillante, inferior oscuro */
-    border-top: 1px solid rgba(0, 209, 255, 0.4);
-    border-left: 1px solid rgba(0, 209, 255, 0.15);
-    border-right: 1px solid rgba(0, 209, 255, 0.15);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.6);
+    /* Borde eléctrico cian */
+    border: 1px solid var(--glass-border);
     
-    /* Sombra externa e interna */
+    /* Sombra externa e interna (Brillo) */
     box-shadow: 
         0 10px 30px rgba(0, 0, 0, 0.4), 
-        inset 0 1px 0 rgba(255, 255, 255, 0.15); /* Reflejo de luz superior */
+        inset 0 0 20px rgba(0, 209, 255, 0.08);
         
     border-radius: var(--radius-lg);
     padding: 16px;
@@ -255,11 +250,10 @@ body {
 .balance-amount-big { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.5px; color: #fff; }
 .currency-sub { font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-top: 2px; }
 
-/* MODIFICADO: Contenedor de la moneda */
+/* Contenedor de la moneda USDT 3D */
 .usdt-badge-icon {
     width: 46px; 
     height: 46px; 
-    /* Quitamos el fondo y el borde para que se vea la moneda 3D limpia */
     background: transparent; 
     border: none;
     display: flex; 
@@ -267,12 +261,11 @@ body {
     justify-content: center;
 }
 
-/* NUEVO: La imagen de la moneda */
 .usdt-badge-icon .coin-img {
     width: 100%;
     height: 100%;
     object-fit: contain;
-    /* Un resplandor verde para que resalte sobre el fondo oscuro */
+    /* Resplandor verde para que resalte */
     filter: drop-shadow(0 0 10px rgba(38, 161, 123, 0.6)); 
 }
 
@@ -310,19 +303,20 @@ body {
 .stat-line.highlight-ops strong { color: var(--neon-green); }
 .text-neon-green { color: var(--neon-green); font-weight: 700; }
 
-/* Botón OPERAR */
+/* Botón OPERAR (Azul Cian) */
 .btn-operate-neon {
     width: 100%; border: none; border-radius: var(--radius-md); padding: 13px 16px;
-    background: linear-gradient(135deg, #00FFA3 0%, #00C978 100%);
-    color: #03150E; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    box-shadow: 0 6px 24px rgba(0, 255, 163, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+    background: linear-gradient(135deg, #0052FF 0%, #00D1FF 100%);
+    color: #FFFFFF; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: 0 6px 24px rgba(0, 82, 255, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.4);
     transition: transform 0.15s ease, box-shadow 0.2s ease;
-    animation: pulseNeonGreen 2.8s infinite;
+    animation: pulseNeonBlue 2.8s infinite;
 }
 .btn-operate-neon:active { transform: scale(0.97); }
 .btn-operate-main { display: flex; align-items: center; gap: 8px; font-size: 1.15rem; font-weight: 900; letter-spacing: 1px; }
-.btn-operate-sub { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.8px; opacity: 0.82; margin-top: 2px; }
-@keyframes pulseNeonGreen { 0%, 100% { box-shadow: 0 6px 22px rgba(0, 255, 163, 0.35); } 50% { box-shadow: 0 6px 32px rgba(0, 255, 163, 0.62); } }
+.btn-operate-sub { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.8px; opacity: 0.85; margin-top: 2px; }
+.btn-operate-neon .btn-rayo-icon { width: 24px; height: 24px; object-fit: contain; filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.8)); margin-top: -2px; }
+@keyframes pulseNeonBlue { 0%, 100% { box-shadow: 0 6px 22px rgba(0, 82, 255, 0.35); } 50% { box-shadow: 0 6px 32px rgba(0, 209, 255, 0.65); } }
 
 /* Sello de Confianza */
 .security-badge-card { display: flex; align-items: center; gap: 12px; padding: 14px; margin-bottom: 0; }
@@ -418,18 +412,16 @@ body {
 .net-pill { background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-secondary); padding: 9px 4px; border-radius: var(--radius-sm); font-size: 0.76rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer; transition: 0.2s; }
 .net-pill.active { background: rgba(0, 209, 255, 0.16); border-color: var(--neon-cyan); color: #fff; box-shadow: 0 0 12px rgba(0, 209, 255, 0.25); }
 
-/* NUEVO: Iconos de redes */
 .net-dot { width: 8px; height: 8px; border-radius: 50%; }
 .net-dot.trc { background: #FF060A; }
 .net-dot.bep { background: #F3BA2F; }
 .net-dot.ton { background: #0098EA; }
 .net-dot.erc { background: #627EEA; }
 
-/* NUEVO: Ajuste para los iconos de la librería de criptomonedas */
 .net-pill i.icon {
     width: 18px;
     height: 18px;
-    font-size: 18px; /* Tamaño del icono */
+    font-size: 18px;
     display: inline-block;
     vertical-align: middle;
     margin-right: 4px;
@@ -521,36 +513,3 @@ body {
 .op-step-item.active .step-state { color: var(--neon-cyan); }
 .op-step-item.done .step-state { color: var(--neon-green); }
 .motivational-quote { font-size: 0.76rem; font-style: italic; color: var(--text-secondary); }
-
-/* ==========================================================================
-   NUEVO: BOTÓN OPERAR AZUL (Con Rayo 3D)
-   ========================================================================== */
-
-/* Sobrescribimos el fondo verde por el azul cian brillante */
-.btn-operate-neon.btn-operate-blue {
-    background: linear-gradient(135deg, #0052FF 0%, #00D1FF 100%);
-    box-shadow: 0 6px 24px rgba(0, 82, 255, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.4);
-    animation: pulseNeonBlue 2.8s infinite;
-    color: #FFFFFF; /* Texto blanco para que contraste con el azul */
-}
-
-/* Ajustamos el color del texto secundario ("TU PRÓXIMA OPORTUNIDAD") */
-.btn-operate-neon.btn-operate-blue .btn-operate-sub {
-    color: rgba(255, 255, 255, 0.85);
-}
-
-/* La imagen del rayo dentro del botón */
-.btn-operate-neon .btn-rayo-icon {
-    width: 24px;
-    height: 24px;
-    object-fit: contain;
-    /* Filtro para que el rayo brille en blanco/azul */
-    filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.8));
-    margin-top: -2px; /* Ajuste óptico para centrarlo con el texto */
-}
-
-/* Nueva animación de pulso en azul */
-@keyframes pulseNeonBlue {
-    0%, 100% { box-shadow: 0 6px 22px rgba(0, 82, 255, 0.35); }
-    50% { box-shadow: 0 6px 32px rgba(0, 209, 255, 0.65); }
-}
