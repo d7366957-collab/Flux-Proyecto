@@ -1,336 +1,687 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>FLUX - Copy Trading</title>
-    <link rel="stylesheet" href="css/styles.css">
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>FLUX | Copy Trading</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-    <div id="toast-container" class="toast-container"></div>
+  <!-- Fondos ambientales vectoriales ultra ligeros -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="glow-orb orb-top"></div>
+    <div class="glow-orb orb-bottom"></div>
+  </div>
 
-    <div class="app-container">
-        <!-- HEADER -->
-        <header class="app-header">
-            <div class="logo-text">FLUX</div>
-            <div class="lang-selector-wrapper">
-                <button id="btn-lang-toggle" class="icon-btn">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-                </button>
-                <div id="lang-dropdown" class="lang-dropdown hidden">
-                    <button class="lang-option active" data-lang="es">🇪🇸 Español</button>
-                    <button class="lang-option" data-lang="en">🇺🇸 English</button>
-                    <button class="lang-option" data-lang="ru">🇷🇺 Русский</button>
-                </div>
-            </div>
-        </header>
+  <!-- Contenedor principal -->
+  <div id="app" class="app-shell">
+    <!-- HEADER GLOBAL -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btn-back" class="icon-btn hidden" aria-label="Volver">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <!-- Logo FLUX 100% SVG -->
+        <svg class="brand-logo" width="96" height="24" viewBox="0 0 120 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="fluxGrad" x1="0" y1="0" x2="120" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="65%" stop-color="#B8F7FF"/>
+              <stop offset="100%" stop-color="#00E5FF"/>
+            </linearGradient>
+          </defs>
+          <path d="M4 5H24V9.5H9.5V13H21.5V17.5H9.5V25H4V5Z" fill="url(#fluxGrad)"/>
+          <path d="M29 5H34.5V20.5H47V25H29V5Z" fill="url(#fluxGrad)"/>
+          <path d="M52 5H57.5V16.5C57.5 19.2 59.3 20.8 62.2 20.8C65.1 20.8 66.9 19.2 66.9 16.5V5H72.4V16.8C72.4 22.1 68.3 25.5 62.2 25.5C56.1 25.5 52 22.1 52 16.8V5Z" fill="url(#fluxGrad)"/>
+          <path d="M77.5 5H84L89.5 12.2L95 5H101.5L93 15L102 25H95.5L89.5 17.8L83.5 25H77L86 15L77.5 5Z" fill="url(#fluxGrad)"/>
+          <circle cx="111" cy="22.5" r="2.5" fill="#00E676"/>
+        </svg>
+      </div>
 
-        <main class="screens-wrapper">
-            <!-- ================= PANTALLA 1: HOME ================= -->
-            <section id="screen-home" class="screen active">
-                <div class="user-profile-row">
-                    <div class="avatar-ring">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="#00D1FF"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-                    </div>
-                    <div class="user-info">
-                        <div id="user-name" class="username">Carlos</div>
-                    </div>
-                </div>
-
-                <!-- Tarjeta Saldo -->
-                <div class="glass-card balance-main-card">
-                    <div class="balance-info">
-                        <div class="balance-label-row">Saldo Total</div>
-                        <div class="balance-amount-big">$ <span id="home-total-balance">10.00</span></div>
-                        <div class="currency-sub">USDT</div>
-                    </div>
-                    <div class="usdt-badge-icon">
-                        <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-                            <circle cx="16" cy="16" r="16" fill="#26A17B"/>
-                            <path d="M17.922 17.383v-.002c-.11.008-.677.042-1.942.042-1.01 0-1.721-.03-1.971-.042v.003c-3.888-.171-6.79-.848-6.79-1.658 0-.809 2.902-1.486 6.79-1.66v2.644c.254.018.982.061 1.988.061 1.207 0 1.812-.05 1.925-.06v-2.643c3.88.173 6.775.85 6.775 1.658 0 .81-2.895 1.485-6.775 1.657m0-3.59v-2.366h5.414V7.819H8.595v3.608h5.414v2.365c-4.4.202-7.709 1.074-7.709 2.118 0 1.044 3.309 1.915 7.709 2.118v7.582h3.913v-7.584c4.393-.202 7.694-1.073 7.694-2.116 0-1.043-3.301-1.914-7.694-2.117" fill="#FFF"/>
-                        </svg>
-                    </div>
-                </div>
-
-                <!-- Bono y Retirable -->
-                <div class="pockets-grid">
-                    <div class="glass-card pocket-card">
-                        <div class="pocket-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00D1FF" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg>
-                        </div>
-                        <div class="pocket-details">
-                            <span class="pocket-title">Bono</span>
-                            <span class="pocket-value">$ <span id="home-bonus-balance">10.00</span></span>
-                            <span class="pocket-unit">USDT</span>
-                        </div>
-                    </div>
-                    <div class="glass-card pocket-card">
-                        <div class="pocket-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00D1FF" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line><circle cx="17" cy="15" r="1.5"></circle></svg>
-                        </div>
-                        <div class="pocket-details">
-                            <span class="pocket-title">Retirable</span>
-                            <span class="pocket-value">$ <span id="home-withdrawable-balance">0.00</span></span>
-                            <span class="pocket-unit">USDT</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Tarjeta Operaciones -->
-                <div class="glass-card trading-hub-card">
-                    <div class="trading-hub-top">
-                        <div class="signal-box">
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00FFA3" stroke-width="2.2"><line x1="4" y1="20" x2="4" y2="16"></line><line x1="9" y1="20" x2="9" y2="12"></line><line x1="14" y1="20" x2="14" y2="8"></line><line x1="19" y1="20" x2="19" y2="4"></line></svg>
-                        </div>
-                        <div class="trading-stats">
-                            <h3 class="card-heading">Operaciones Disponibles</h3>
-                            <p class="stat-line">Límite: <strong>5 ops/día</strong></p>
-                            <p class="stat-line">Rendimiento: <span class="text-neon-green">+1.3% aprox.</span></p>
-                            <p class="stat-line muted">+1 operación cada 24 horas</p>
-                            <p class="stat-line highlight-ops">Operaciones disponibles: <strong id="ops-remaining">5</strong></p>
-                        </div>
-                    </div>
-                    <button id="btn-execute-trade" class="btn-operate-neon">
-                        <div class="btn-operate-main">
-                            <svg class="btn-rayo-icon" width="24" height="24" viewBox="0 0 24 24" fill="#FFFFFF"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-                            <span>OPERAR</span>
-                        </div>
-                        <span class="btn-operate-sub">TU PRÓXIMA OPORTUNIDAD</span>
-                    </button>
-                </div>
-
-                <!-- Sello -->
-                <div class="glass-card security-badge-card">
-                    <div class="shield-icon-box">
-                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00FFA3" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
-                    </div>
-                    <div class="security-text">
-                        <span class="badge-tag">Sistema Auditado</span>
-                        <h4>Seguridad 256-bit</h4>
-                        <p>Tus fondos y datos están protegidos con tecnología de nivel institucional.</p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ================= PANTALLA 2: REFERIDOS ================= -->
-            <section id="screen-referrals" class="screen">
-                <div class="screen-header">
-                    <div><h2 class="screen-title">Referidos</h2><p class="screen-subtitle">Gana comisiones</p></div>
-                </div>
-                <div class="glass-card ref-stats-card">
-                    <div class="ref-stats-left">
-                        <div class="ref-stat-block">
-                            <div class="ref-icon-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00FFA3" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M14.5 9.5a2.5 2.5 0 0 0-5 0c0 2.5 5 2 5 4.5a2.5 2.5 0 0 1-5 0"></path><line x1="12" y1="6" x2="12" y2="18"></line></svg></div>
-                            <div><span class="ref-label">Comisiones Ganadas</span><div class="ref-val-big">$ <span id="ref-total-earned">0.00</span> <small>USDT</small></div></div>
-                        </div>
-                        <div class="ref-stat-block">
-                            <div class="ref-icon-box cyan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00D1FF" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg></div>
-                            <div><span class="ref-label">Total Referidos</span><div class="ref-val-med" id="ref-total-count">0</div></div>
-                        </div>
-                    </div>
-                    <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#00D1FF" stroke-width="1.3"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"></path></svg>
-                </div>
-                <div class="glass-card ref-link-card">
-                    <span class="input-label-sm">Tu enlace de referido</span>
-                    <div class="ref-input-group">
-                        <input type="text" id="referral-link-input" readonly value="https://t.me/FluxTradeBot?start=ref_000000">
-                        <button id="btn-copy-ref-icon" class="btn-icon-square"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>
-                    </div>
-                    <button id="btn-copy-ref-full" class="btn-action-cyan full-width" style="padding:12px;">Copiar Enlace</button>
-                </div>
-                <div class="glass-card benefits-card">
-                    <div class="percent-circle">%</div>
-                    <div class="benefits-content">
-                        <h4>Beneficios para ti</h4>
-                        <div class="benefit-row"><span class="check-dot">✓</span><p>Gana <strong>5%</strong> de las ganancias de tus amigos.</p></div>
-                        <div class="benefit-row"><span class="check-dot">✓</span><p>Cada amigo te da <strong>+1 operación extra</strong>.</p></div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ================= PANTALLA 3: RANKING ================= -->
-            <section id="screen-ranking" class="screen">
-                <div class="screen-header">
-                    <div><h2 class="screen-title">Ranking Global</h2><p class="screen-subtitle">Los mejores traders de FLUX</p></div>
-                </div>
-                
-                <!-- Podio (Top 3) -->
-                <div class="podium-container">
-                    <!-- 2do Lugar -->
-                    <div class="podium-item">
-                        <div class="podium-avatar silver">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="#C0C0C0"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-                        </div>
-                        <div class="podium-name">Sofia</div>
-                        <div class="podium-amount">$450</div>
-                        <div class="podium-base second">2</div>
-                    </div>
-                    <!-- 1er Lugar -->
-                    <div class="podium-item">
-                        <div class="crown-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="#FFD700"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"></path></svg></div>
-                        <div class="podium-avatar gold">
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="#FFD700"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-                        </div>
-                        <div class="podium-name">Carlos</div>
-                        <div class="podium-amount">$1,200</div>
-                        <div class="podium-base first">1</div>
-                    </div>
-                    <!-- 3er Lugar -->
-                    <div class="podium-item">
-                        <div class="podium-avatar bronze">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="#CD7F32"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-                        </div>
-                        <div class="podium-name">Juan</div>
-                        <div class="podium-amount">$320</div>
-                        <div class="podium-base third">3</div>
-                    </div>
-                </div>
-
-                <!-- Lista del 4to al 10mo -->
-                <div class="glass-card ranking-list">
-                    <div class="rank-item">
-                        <span class="rank-pos">4</span>
-                        <span class="rank-name">Ana</span>
-                        <span class="rank-amt">$250.00</span>
-                    </div>
-                    <div class="rank-item">
-                        <span class="rank-pos">5</span>
-                        <span class="rank-name">Pedro</span>
-                        <span class="rank-amt">$180.00</span>
-                    </div>
-                    <div class="rank-item">
-                        <span class="rank-pos">6</span>
-                        <span class="rank-name">Lucia</span>
-                        <span class="rank-amt">$150.00</span>
-                    </div>
-                    <div class="rank-item">
-                        <span class="rank-pos">7</span>
-                        <span class="rank-name">Miguel</span>
-                        <span class="rank-amt">$120.00</span>
-                    </div>
-                    <!-- Tu posición -->
-                    <div class="rank-item highlight-you">
-                        <span class="rank-pos">8</span>
-                        <span class="rank-name">Tú (Carlos)</span>
-                        <span class="rank-amt">$100.00</span>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ================= PANTALLA 4: BILLETERA ================= -->
-            <section id="screen-wallet" class="screen">
-                <div class="screen-header">
-                    <div><h2 class="screen-title">Billetera</h2><p class="screen-subtitle">Gestiona tus fondos</p></div>
-                </div>
-                <div class="glass-card wallet-hero-card">
-                    <div>
-                        <div class="balance-label-row">Saldo Total</div>
-                        <div class="balance-amount-big">$ <span id="wallet-total-balance">10.00</span></div>
-                        <div class="currency-sub">USDT</div>
-                    </div>
-                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#00D1FF" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="3"></rect><path d="M16 12h6v4h-6a2 2 0 0 1 0-4z"></path><circle cx="17.5" cy="14" r="0.8" fill="#00D1FF"></circle></svg>
-                </div>
-                <div class="wallet-actions-row">
-                    <button id="btn-go-deposit" class="btn-action-green">↓ Depositar</button>
-                    <button id="btn-go-withdraw" class="btn-action-cyan">↑ Retirar</button>
-                </div>
-                <h3 class="section-label">Historial de Transacciones</h3>
-                <div id="transactions-list" class="tx-list">
-                    <div class="tx-item">
-                        <div class="tx-icon-circle green"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00FFA3" stroke-width="2.2"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect></svg></div>
-                        <div class="tx-meta"><span class="tx-title">Bono recibido</span><span class="tx-sub">Bienvenida</span></div>
-                        <div class="tx-amount-col"><span class="tx-amount positive">+ 10.00 USDT</span><span class="tx-date">Hoy</span></div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ================= PANTALLA 5: DEPÓSITO ================= -->
-            <section id="screen-deposit" class="screen">
-                <div class="screen-header">
-                    <button class="btn-back" data-target="screen-wallet"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
-                    <div><h2 class="screen-title">Depositar USDT</h2><p class="screen-subtitle">Envía tus fondos</p></div>
-                </div>
-                <div class="network-pills" id="deposit-networks">
-                    <button class="net-pill active" data-net="TRC20"><span class="net-dot trc"></span> TRC20</button>
-                    <button class="net-pill" data-net="BEP20"><span class="net-dot bep"></span> BEP20</button>
-                    <button class="net-pill" data-net="TON"><span class="net-dot ton"></span> TON</button>
-                    <button class="net-pill" data-net="ERC20"><span class="net-dot erc"></span> ERC20</button>
-                </div>
-                <div class="qr-showcase-wrapper">
-                    <div class="qr-white-box"><div id="deposit-qr-container" class="qr-canvas-area"></div><div class="qr-center-badge" id="qr-net-badge">TRC20</div></div>
-                </div>
-                <div class="glass-card address-box-card">
-                    <span class="input-label-sm">Dirección de depósito (<span id="selected-deposit-net">TRC20</span>)</span>
-                    <div class="address-copy-row">
-                        <code id="deposit-wallet-address" class="wallet-hash">TX8hQ7F3eK2m9a1V4p6Z8tQ3sN7c9Fm9K3zL</code>
-                        <button id="btn-copy-deposit-addr" class="btn-icon-square"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>
-                    </div>
-                </div>
-                <div class="warning-card-amber"><div class="warn-icon">!</div><div class="warn-text"><strong>Mínimo 7 USDT</strong><p>Los depósitos por debajo de este monto no serán acreditados.</p></div></div>
-                <button id="btn-deposit-support" class="btn-support-outline"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg> Notificar Depósito / Soporte</button>
-            </section>
-
-            <!-- ================= PANTALLA 6: RETIRO ================= -->
-            <section id="screen-withdraw" class="screen">
-                <div class="screen-header">
-                    <button class="btn-back" data-target="screen-wallet"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
-                    <div><h2 class="screen-title">Retirar USDT</h2><p class="screen-subtitle">Envía a tu billetera</p></div>
-                </div>
-                <div class="glass-card withdraw-bal-card">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#00D1FF" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
-                    <div><span class="input-label-sm">Saldo disponible</span><div class="withdraw-bal-val">$ <span id="withdraw-available-balance">0.00</span> <small>USDT</small></div></div>
-                </div>
-                <div class="network-pills" id="withdraw-networks">
-                    <button class="net-pill active" data-net="TRC20"><span class="net-dot trc"></span> TRC20</button>
-                    <button class="net-pill" data-net="BEP20"><span class="net-dot bep"></span> BEP20</button>
-                    <button class="net-pill" data-net="TON"><span class="net-dot ton"></span> TON</button>
-                    <button class="net-pill" data-net="ERC20"><span class="net-dot erc"></span> ERC20</button>
-                </div>
-                <div class="form-group"><label class="form-label">Dirección de billetera</label><div class="input-with-btn"><input type="text" id="withdraw-address-input" placeholder="Ingresa la dirección"><button id="btn-paste-address" class="btn-icon-square"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg></button></div></div>
-                <div class="form-group">
-                    <div class="label-split"><label class="form-label">Monto a retirar</label><span class="min-hint">Mínimo 3 USDT</span></div>
-                    <div class="input-with-max"><input type="number" id="withdraw-amount-input" placeholder="0.00"><span class="unit-tag">USDT</span><button id="btn-withdraw-max" class="btn-max">Máx</button></div>
-                </div>
-                <div class="warning-card-amber"><div class="warn-icon">!</div><div class="warn-text"><strong>Mínimo 3 USDT</strong><p>Los retiros menores no serán procesados.</p></div></div>
-                <button id="btn-submit-withdraw" class="btn-action-cyan full-width large-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> Retirar USDT</button>
-            </section>
-        </main>
-
-        <!-- NAV INFERIOR (Inicio, Referidos, Ranking, Billetera) -->
-        <nav class="bottom-nav">
-            <button class="nav-item active" data-target="screen-home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg><span>Inicio</span></button>
-            <button class="nav-item" data-target="screen-referrals"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg><span>Referidos</span></button>
-            <button class="nav-item" data-target="screen-ranking"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"></path></svg><span>Ranking</span></button>
-            <button class="nav-item" data-target="screen-wallet"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg><span>Billetera</span></button>
-        </nav>
-    </div>
-
-    <!-- MODAL DE OPERACIÓN -->
-    <div id="modal-operation" class="modal-overlay hidden">
-        <div class="modal-content">
-            <div class="modal-top-bar"><span class="logo-text small">FLUX</span><button id="btn-close-op-modal" class="close-modal-btn hidden">✕</button></div>
-            <div class="progress-ring-wrapper">
-                <svg class="progress-ring" width="150" height="150">
-                    <circle class="progress-ring-bg" stroke="rgba(0, 209, 255, 0.12)" stroke-width="10" fill="transparent" r="62" cx="75" cy="75"/>
-                    <circle id="op-progress-circle" class="progress-ring-fill" stroke="url(#fluxGradient)" stroke-width="10" stroke-linecap="round" fill="transparent" r="62" cx="75" cy="75"/>
-                    <defs><linearGradient id="fluxGradient" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#00D1FF"/><stop offset="100%" stop-color="#00FFA3"/></linearGradient></defs>
-                </svg>
-                <div class="progress-percentage"><span id="op-percent-text">0%</span></div>
-            </div>
-            <h3 id="op-status-headline" class="op-headline">Analizando mercado...</h3>
-            <p id="op-status-sub" class="op-subheadline">Nuestro algoritmo está evaluando las mejores oportunidades para ti.</p>
-            <div id="op-profit-banner" class="profit-result-box hidden"><span>Ganancia obtenida</span><strong id="op-profit-amount">+0.00 USDT</strong></div>
-            <div class="op-steps-list">
-                <div class="op-step-item" id="op-step-1"><div class="step-indicator"></div><div class="step-texts"><span class="step-name">Conectando con los exchanges</span><span class="step-state">Pendiente</span></div></div>
-                <div class="op-step-item" id="op-step-2"><div class="step-indicator"></div><div class="step-texts"><span class="step-name">Ejecutando estrategia</span><span class="step-state">Pendiente</span></div></div>
-                <div class="op-step-item" id="op-step-3"><div class="step-indicator"></div><div class="step-texts"><span class="step-name">Calculando resultados</span><span class="step-state">Pendiente</span></div></div>
-                <div class="op-step-item" id="op-step-4"><div class="step-indicator"></div><div class="step-texts"><span class="step-name">Finalizando operación</span><span class="step-state">Pendiente</span></div></div>
-            </div>
-            <blockquote class="motivational-quote">"La disciplina hoy, la libertad mañana"</blockquote>
+      <!-- Selector de idioma -->
+      <div class="lang-wrapper">
+        <button id="btn-lang" class="icon-btn lang-btn" aria-label="Idioma">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="10"/>
+            <ellipse cx="12" cy="12" rx="4.5" ry="10"/>
+            <path d="M2 12h20M4.5 7h15M4.5 17h15"/>
+          </svg>
+          <span id="current-lang-label">ES</span>
+        </button>
+        <div id="lang-dropdown" class="lang-menu hidden">
+          <button data-lang="es" class="lang-option active">🇪🇸 Español</button>
+          <button data-lang="en" class="lang-option">🇬🇧 English</button>
+          <button data-lang="ru" class="lang-option">🇷🇺 Русский</button>
         </div>
-    </div>
+      </div>
+    </header>
 
-    <script src="js/app.js"></script>
+    <!-- CONTENEDOR DE VISTAS -->
+    <main id="views-container" class="views-container">
+
+      <!-- ==================== 1. HOME (CASA) ==================== -->
+      <section id="view-home" class="view active">
+        <!-- Perfil superior -->
+        <div class="user-header">
+          <div class="avatar-ring">
+            <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
+              <circle cx="24" cy="24" r="23" fill="#0D192B" stroke="#00E5FF" stroke-width="1.5"/>
+              <circle cx="24" cy="18" r="7.5" fill="#1C395E" stroke="#64F3FF" stroke-width="1.4"/>
+              <path d="M11 39C12.8 32.5 17.8 29 24 29C30.2 29 35.2 32.5 37 39" stroke="#64F3FF" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="user-meta">
+            <div id="user-username" class="username">@trader</div>
+            <div class="user-id-row">
+              <span>ID: <strong id="user-id">00000000</strong></span>
+              <button id="btn-copy-id" class="copy-mini" title="Copiar ID">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta Principal: Saldo Total -->
+        <div class="card hero-balance-card">
+          <div class="hero-balance-info">
+            <div class="label-with-eye">
+              <span data-i18n="total_balance">Saldo Total</span>
+              <button id="btn-toggle-balance" class="eye-btn" aria-label="Ocultar saldo">
+                <svg id="icon-eye" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+            <div class="hero-amount" id="home-total-balance">$ 10.00</div>
+            <div class="currency-tag">USDT</div>
+          </div>
+          <!-- Emblema SVG Tether USDT -->
+          <div class="usdt-emblem">
+            <svg width="52" height="52" viewBox="0 0 56 56" fill="none">
+              <circle cx="28" cy="28" r="26" fill="url(#usdtGlow)" stroke="#00E676" stroke-width="1.5"/>
+              <path d="M18 18H38V22.5H30.5V25.5C35.8 25.8 39.5 26.9 39.5 28.3C39.5 29.7 35.8 30.8 30.5 31.1V39H25.5V31.1C20.2 30.8 16.5 29.7 16.5 28.3C16.5 26.9 20.2 25.8 25.5 25.5V22.5H18V18ZM28 29.8C32.7 29.8 36.2 29.1 36.2 28.3C36.2 27.5 32.7 26.8 28 26.8C23.3 26.8 19.8 27.5 19.8 28.3C19.8 29.1 23.3 29.8 28 29.8Z" fill="#FFFFFF"/>
+              <defs>
+                <radialGradient id="usdtGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(28 28) scale(26)">
+                  <stop stop-color="#00E676" stop-opacity="0.45"/>
+                  <stop offset="1" stop-color="#062B23" stop-opacity="0.9"/>
+                </radialGradient>
+              </defs>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 2 Bolsillos secundarios: Bono y Retirable -->
+        <div class="pockets-grid">
+          <div class="card pocket-card">
+            <div class="pocket-icon bonus-tint">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00E676" stroke-width="1.8">
+                <polyline points="20 12 20 22 4 22 4 12"/>
+                <rect x="2" y="7" width="20" height="5" rx="1"/>
+                <line x1="12" y1="22" x2="12" y2="7"/>
+                <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/>
+                <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>
+              </svg>
+            </div>
+            <div class="pocket-data">
+              <span class="pocket-label" data-i18n="bonus_pocket">Bono</span>
+              <span class="pocket-value" id="home-bonus-balance">$ 10.00</span>
+              <span class="pocket-sub">USDT</span>
+            </div>
+          </div>
+
+          <div class="card pocket-card">
+            <div class="pocket-icon withdrawable-tint">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00E5FF" stroke-width="1.8">
+                <rect x="2" y="5" width="20" height="14" rx="3"/>
+                <path d="M16 12h.01"/>
+                <path d="M2 10h20"/>
+              </svg>
+            </div>
+            <div class="pocket-data">
+              <span class="pocket-label" data-i18n="withdrawable_pocket">Retirable</span>
+              <span class="pocket-value" id="home-withdrawable-balance">$ 0.00</span>
+              <span class="pocket-sub">USDT</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta de Operaciones Disponibles + Botón OPERAR -->
+        <div class="card trade-panel">
+          <div class="trade-panel-top">
+            <div class="signal-bars">
+              <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
+                <rect x="4" y="4" width="40" height="40" rx="10" fill="#071926" stroke="#00E5FF" stroke-opacity="0.35"/>
+                <rect x="12" y="28" width="4" height="8" rx="1.5" fill="#00E676"/>
+                <rect x="19" y="23" width="4" height="13" rx="1.5" fill="#00E676"/>
+                <rect x="26" y="17" width="4" height="19" rx="1.5" fill="#00E5FF"/>
+                <rect x="33" y="12" width="4" height="24" rx="1.5" fill="#00E5FF"/>
+              </svg>
+            </div>
+            <div class="trade-stats">
+              <h3 data-i18n="available_ops_title">Operaciones Disponibles</h3>
+              <p class="stat-line"><span data-i18n="daily_limit_label">Límite:</span> <strong id="home-daily-cap">1/5 ops/día</strong></p>
+              <p class="stat-line"><span data-i18n="yield_label">Rendimiento:</span> <strong class="text-green">+1.2% — 2.0%</strong></p>
+              <p class="stat-line muted" data-i18n="op_reset_note">+1 operación cada 24 horas</p>
+              <p class="stat-highlight"><span data-i18n="ops_remaining">Operaciones disponibles:</span> <strong id="home-ops-count">1</strong></p>
+            </div>
+          </div>
+
+          <button id="btn-start-trade" class="btn-operate">
+            <span class="btn-operate-main">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+              </svg>
+              <span data-i18n="btn_operate">OPERAR</span>
+            </span>
+            <span class="btn-operate-sub" data-i18n="btn_operate_sub">TU PRÓXIMA OPORTUNIDAD</span>
+          </button>
+        </div>
+
+        <!-- Tarjeta de Seguridad Institucional -->
+        <div class="card security-card" data-nav="ranking">
+          <div class="shield-icon">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" fill="#0B2E28" stroke="#00E676" stroke-width="1.6"/>
+              <path d="M9 12.2L11 14.2L15.5 9.7" stroke="#00E676" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="security-text">
+            <span class="badge-audit" data-i18n="audited_system">Sistema Auditado</span>
+            <h4 data-i18n="security_title">Seguridad 256-bit</h4>
+            <p data-i18n="security_desc">Tus fondos y datos están protegidos con tecnología de nivel institucional.</p>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E85A3" stroke-width="2">
+            <path d="M9 18l6-6-6-6"/>
+          </svg>
+        </div>
+      </section>
+
+      <!-- ==================== 2. BILLETERA ==================== -->
+      <section id="view-wallet" class="view">
+        <div class="page-heading">
+          <h2 data-i18n="wallet_title">Billetera</h2>
+          <p data-i18n="wallet_subtitle">Gestiona tus fondos de forma segura</p>
+        </div>
+
+        <div class="card hero-balance-card">
+          <div class="hero-balance-info">
+            <div class="label-with-eye">
+              <span data-i18n="total_balance">Saldo Total</span>
+            </div>
+            <div class="hero-amount" id="wallet-total-balance">$ 10.00</div>
+            <div class="currency-tag">USDT • <span data-i18n="withdrawable_pocket">Retirable</span>: <strong id="wallet-withdrawable-inline" class="text-cyan">$ 0.00</strong></div>
+          </div>
+          <div class="wallet-graphic">
+            <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+              <rect x="8" y="16" width="48" height="34" rx="8" fill="#092136" stroke="#00E5FF" stroke-width="1.8"/>
+              <path d="M8 24H56" stroke="#00E5FF" stroke-opacity="0.4" stroke-width="1.5"/>
+              <rect x="40" y="29" width="18" height="10" rx="4" fill="#051322" stroke="#00E676" stroke-width="1.6"/>
+              <circle cx="45" cy="34" r="2" fill="#00E676"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Botones Depositar y Retirar -->
+        <div class="wallet-actions-grid">
+          <button id="btn-go-deposit" class="btn-action btn-deposit">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <path d="M12 5v14M5 12l7 7 7-7"/>
+            </svg>
+            <span data-i18n="deposit_btn">Depositar</span>
+          </button>
+
+          <button id="btn-go-withdraw" class="btn-action btn-withdraw">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <path d="M12 19V5M5 12l7-7 7 7"/>
+            </svg>
+            <span data-i18n="withdraw_btn">Retirar</span>
+          </button>
+        </div>
+
+        <!-- Historial de Transacciones -->
+        <div class="section-header-row">
+          <h3 data-i18n="tx_history">Historial de Transacciones</h3>
+        </div>
+        <div id="tx-list" class="tx-list">
+          <!-- Renderizado dinámicamente por app.js -->
+        </div>
+      </section>
+
+      <!-- ==================== 3. REFERIDOS ==================== -->
+      <section id="view-referrals" class="view">
+        <div class="page-heading">
+          <h2 data-i18n="referrals_title">Referidos</h2>
+          <p data-i18n="referrals_subtitle">Gana comisiones invitando amigos</p>
+        </div>
+
+        <!-- Resumen de Referidos -->
+        <div class="card ref-stats-card">
+          <div class="ref-stats-left">
+            <div class="ref-stat-block">
+              <div class="ref-icon-circle green">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00E676" stroke-width="2">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M12 7v10M9.5 9.5c0-1.1 1.1-2 2.5-2s2.5.9 2.5 2-1.1 2-2.5 2-2.5.9-2.5 2 1.1 2 2.5 2 2.5-.9 2.5-2"/>
+                </svg>
+              </div>
+              <div>
+                <span class="stat-caption" data-i18n="earned_commissions">Comisiones Ganadas</span>
+                <div class="ref-big-num" id="ref-earnings">$ 0.00 <small>USDT</small></div>
+              </div>
+            </div>
+
+            <div class="ref-stat-block">
+              <div class="ref-icon-circle cyan">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00E5FF" stroke-width="2">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="4"/>
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+              </div>
+              <div>
+                <span class="stat-caption" data-i18n="total_referrals">Total Referidos</span>
+                <div class="ref-big-num" id="ref-count">0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ilustración SVG Red VIP -->
+          <svg width="86" height="86" viewBox="0 0 90 90" fill="none">
+            <path d="M35 16L40 22L45 14L50 22L55 16L53 26H37L35 16Z" stroke="#00E676" stroke-width="1.8" fill="#082822"/>
+            <circle cx="45" cy="40" r="10" stroke="#00E5FF" stroke-width="1.8" fill="#0A1E32"/>
+            <path d="M28 66C30 56 36.5 52 45 52C53.5 52 60 56 62 66" stroke="#00E5FF" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="21" cy="45" r="7" stroke="#00E5FF" stroke-opacity="0.5" stroke-width="1.5"/>
+            <path d="M10 64C11.5 57.5 15.5 55 21 55" stroke="#00E5FF" stroke-opacity="0.5" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="69" cy="45" r="7" stroke="#00E5FF" stroke-opacity="0.5" stroke-width="1.5"/>
+            <path d="M80 64C78.5 57.5 74.5 55 69 55" stroke="#00E5FF" stroke-opacity="0.5" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <!-- Enlace de Referido -->
+        <div class="card ref-link-card">
+          <label class="input-label" data-i18n="your_ref_link">Tu enlace de referido</label>
+          <div class="copy-box">
+            <input type="text" id="ref-link-input" readonly value="https://t.me/FluxTradeBot?start=ref_00000000" />
+            <button id="btn-copy-ref-icon" class="btn-icon-square" aria-label="Copiar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+            </button>
+          </div>
+          <button id="btn-copy-ref-main" class="btn-primary-cyan">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+              <polyline points="16 6 12 2 8 6"/>
+              <line x1="12" y1="2" x2="12" y2="15"/>
+            </svg>
+            <span data-i18n="copy_link_btn">Copiar Enlace</span>
+          </button>
+        </div>
+
+        <!-- Beneficios -->
+        <div class="card benefits-card">
+          <div class="percent-badge">
+            <svg width="48" height="48" viewBox="0 0 52 52" fill="none">
+              <circle cx="26" cy="26" r="24" fill="#092E28" stroke="#00E676" stroke-width="1.8"/>
+              <text x="26" y="33" text-anchor="middle" fill="#FFFFFF" font-size="22" font-weight="800" font-family="sans-serif">%</text>
+            </svg>
+          </div>
+          <div class="benefits-list">
+            <h4 data-i18n="benefits_title">Beneficios para ti</h4>
+            <div class="benefit-item">
+              <span class="check-dot">✓</span>
+              <span data-i18n="benefit_1">Gana <strong>5%</strong> de las ganancias de tus amigos.</span>
+            </div>
+            <div class="benefit-item">
+              <span class="check-dot">✓</span>
+              <span data-i18n="benefit_2">Cada amigo te da <strong>+1 operación extra</strong>.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cómo funciona -->
+        <div class="how-it-works">
+          <h3 data-i18n="how_it_works">¿Cómo funciona?</h3>
+          <div class="step-row">
+            <span class="step-num">1</span>
+            <div class="step-info">
+              <strong data-i18n="step_1_title">Invita a tus amigos</strong>
+              <span data-i18n="step_1_desc">Comparte tu enlace único</span>
+            </div>
+          </div>
+          <div class="step-row">
+            <span class="step-num">2</span>
+            <div class="step-info">
+              <strong data-i18n="step_2_title">Ellos se registran</strong>
+              <span data-i18n="step_2_desc">Reciben 10 USDT de bono y comienzan a operar</span>
+            </div>
+          </div>
+          <div class="step-row">
+            <span class="step-num">3</span>
+            <div class="step-info">
+              <strong data-i18n="step_3_title">Ganas comisiones (5%)</strong>
+              <span data-i18n="step_3_desc">Y obtienes +1 operación extra por amigo (máx. 5/día)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. RANKING ==================== -->
+      <section id="view-ranking" class="view">
+        <div class="page-heading">
+          <h2 data-i18n="ranking_title">Ranking Global</h2>
+          <p data-i18n="ranking_subtitle">Top traders y líderes de volumen en FLUX</p>
+        </div>
+
+        <!-- Podio Top 3 SVG -->
+        <div class="card podium-card" id="podium-container">
+          <!-- Renderizado dinámicamente -->
+        </div>
+
+        <!-- Tabla de posiciones -->
+        <div id="ranking-list" class="ranking-list">
+          <!-- Renderizado dinámicamente -->
+        </div>
+      </section>
+
+      <!-- ==================== 5. DEPÓSITO ==================== -->
+      <section id="view-deposit" class="view">
+        <div class="page-heading">
+          <h2 data-i18n="deposit_title">Depositar USDT</h2>
+          <p data-i18n="deposit_subtitle">Selecciona la red y envía tus fondos</p>
+        </div>
+
+        <!-- Selector de Redes (TRC20, BEP20, TON, ERC20) -->
+        <div class="network-tabs" id="deposit-networks">
+          <button class="net-tab active" data-net="TRC20">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="12,2 22,8 12,22 2,8" stroke="#FF3B5C" stroke-width="2" fill="#FF3B5C" fill-opacity="0.2"/></svg>
+            <span>TRC20</span>
+          </button>
+          <button class="net-tab" data-net="BEP20">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="12,2 22,12 12,22 2,12" stroke="#F3BA2F" stroke-width="2" fill="#F3BA2F" fill-opacity="0.2"/></svg>
+            <span>BEP20</span>
+          </button>
+          <button class="net-tab" data-net="TON">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="4,5 20,5 12,21" stroke="#0098EA" stroke-width="2" fill="#0098EA" fill-opacity="0.2"/></svg>
+            <span>TON</span>
+          </button>
+          <button class="net-tab" data-net="ERC20">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="12,2 19,12 12,16 5,12" stroke="#8C9EFF" stroke-width="2" fill="#8C9EFF" fill-opacity="0.2"/></svg>
+            <span>ERC20</span>
+          </button>
+        </div>
+
+        <!-- QR Vectorial Dinámico -->
+        <div class="qr-stage">
+          <div class="qr-box" id="deposit-qr-svg">
+            <!-- SVG QR generado dinámicamente según red -->
+          </div>
+        </div>
+
+        <!-- Dirección de depósito -->
+        <div class="card address-card">
+          <label class="input-label"><span data-i18n="deposit_addr_label">Dirección de depósito</span> (<strong id="deposit-net-label">TRC20</strong>)</label>
+          <div class="copy-box">
+            <input type="text" id="deposit-address-input" readonly value="TX8hQ7F3eK2m9a1V4p6Z8tQ3sN7c9Fm9K3zL" />
+            <button id="btn-copy-deposit" class="btn-icon-square" aria-label="Copiar dirección">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Alerta Mínimo 7 USDT -->
+        <div class="warning-box">
+          <div class="warn-icon">!</div>
+          <div>
+            <strong data-i18n="min_deposit_title">Mínimo 7 USDT</strong>
+            <p data-i18n="min_deposit_desc">Los depósitos por debajo de este monto no serán acreditados.</p>
+          </div>
+        </div>
+
+        <p class="footnote-info" data-i18n="deposit_footnote">
+          ⓘ Tu depósito será acreditado tras la verificación en la blockchain.
+        </p>
+      </section>
+
+      <!-- ==================== 6. RETIRO ==================== -->
+      <section id="view-withdraw" class="view">
+        <div class="page-heading">
+          <h2 data-i18n="withdraw_title">Retirar USDT</h2>
+          <p data-i18n="withdraw_subtitle">Envía tus fondos a tu billetera</p>
+        </div>
+
+        <!-- Saldo Retirable disponible -->
+        <div class="card compact-balance-card">
+          <div class="wallet-mini-icon">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#00E5FF" stroke-width="1.8">
+              <rect x="2" y="5" width="20" height="14" rx="3"/>
+              <circle cx="17" cy="12" r="1.5" fill="#00E676"/>
+            </svg>
+          </div>
+          <div>
+            <span class="stat-caption" data-i18n="available_withdrawable">Saldo retirable disponible</span>
+            <div class="hero-amount sm" id="withdraw-available-balance">$ 0.00 <small>USDT</small></div>
+          </div>
+        </div>
+
+        <!-- Redes de Retiro -->
+        <div class="network-tabs" id="withdraw-networks">
+          <button class="net-tab active" data-net="TRC20">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="12,2 22,8 12,22 2,8" stroke="#FF3B5C" stroke-width="2" fill="#FF3B5C" fill-opacity="0.2"/></svg>
+            <span>TRC20</span>
+          </button>
+          <button class="net-tab" data-net="BEP20">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="12,2 22,12 12,22 2,12" stroke="#F3BA2F" stroke-width="2" fill="#F3BA2F" fill-opacity="0.2"/></svg>
+            <span>BEP20</span>
+          </button>
+          <button class="net-tab" data-net="TON">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="4,5 20,5 12,21" stroke="#0098EA" stroke-width="2" fill="#0098EA" fill-opacity="0.2"/></svg>
+            <span>TON</span>
+          </button>
+          <button class="net-tab" data-net="ERC20">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="12,2 19,12 12,16 5,12" stroke="#8C9EFF" stroke-width="2" fill="#8C9EFF" fill-opacity="0.2"/></svg>
+            <span>ERC20</span>
+          </button>
+        </div>
+
+        <!-- Formulario de retiro -->
+        <div class="form-group">
+          <label class="input-label" data-i18n="wallet_address_label">Dirección de billetera</label>
+          <div class="input-box">
+            <input type="text" id="withdraw-address" data-i18n-placeholder="wallet_address_placeholder" placeholder="Ingresa la dirección USDT" />
+            <button id="btn-paste-address" class="paste-tag" title="Pegar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                <rect x="8" y="2" width="8" height="4" rx="1"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label class="input-label" data-i18n="amount_to_withdraw">Monto a retirar</label>
+            <span class="min-hint" data-i18n="min_3_usdt">Mínimo 3 USDT</span>
+          </div>
+          <div class="input-box">
+            <input type="number" id="withdraw-amount" step="0.01" min="3" placeholder="0.00" />
+            <span class="unit-label">USDT</span>
+            <button id="btn-max-withdraw" class="btn-max">Máx</button>
+          </div>
+        </div>
+
+        <!-- Alerta Mínimo 3 USDT -->
+        <div class="warning-box">
+          <div class="warn-icon">!</div>
+          <div>
+            <strong data-i18n="min_withdraw_title">Mínimo 3 USDT</strong>
+            <p data-i18n="min_withdraw_desc">Los retiros por debajo de este monto no serán procesados.</p>
+          </div>
+        </div>
+
+        <button id="btn-submit-withdraw" class="btn-primary-cyan lg">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M12 19V5M5 12l7-7 7 7"/>
+          </svg>
+          <span data-i18n="withdraw_usdt_btn">Retirar USDT</span>
+        </button>
+      </section>
+
+      <!-- ==================== 7. OPERACIÓN EN CURSO (15 SEGUNDOS) ==================== -->
+      <section id="view-trading" class="view">
+        <div class="trading-top-bar">
+          <span></span>
+          <button id="btn-close-trading" class="icon-btn" aria-label="Cerrar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Progreso Circular SVG -->
+        <div class="progress-ring-wrapper">
+          <svg class="progress-ring" width="176" height="176" viewBox="0 0 180 180">
+            <defs>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#00E5FF"/>
+                <stop offset="100%" stop-color="#00E676"/>
+              </linearGradient>
+            </defs>
+            <circle cx="90" cy="90" r="74" stroke="#0F233A" stroke-width="12" fill="none"/>
+            <circle id="trade-progress-circle" cx="90" cy="90" r="74" stroke="url(#ringGrad)" stroke-width="12" stroke-linecap="round" fill="none" stroke-dasharray="464.96" stroke-dashoffset="464.96" transform="rotate(-90 90 90)"/>
+          </svg>
+          <div class="progress-center-text">
+            <span id="trade-percent">0%</span>
+          </div>
+        </div>
+
+        <div class="trading-status-header">
+          <h2 id="trade-status-title" data-i18n="analyzing_market">Analizando mercado...</h2>
+          <p id="trade-status-sub" data-i18n="analyzing_sub">Nuestro algoritmo está evaluando las mejores oportunidades para ti.</p>
+        </div>
+
+        <!-- Lista de etapas -->
+        <div class="trade-steps-list">
+          <div class="t-step" id="t-step-1">
+            <div class="t-step-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="t-step-text">
+              <strong data-i18n="tstep_1">Conectando con los exchanges</strong>
+              <span class="t-step-state" data-i18n="state_pending">Pendiente</span>
+            </div>
+          </div>
+
+          <div class="t-step" id="t-step-2">
+            <div class="t-step-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="t-step-text">
+              <strong data-i18n="tstep_2">Ejecutando estrategia</strong>
+              <span class="t-step-state" data-i18n="state_pending">Pendiente</span>
+            </div>
+          </div>
+
+          <div class="t-step" id="t-step-3">
+            <div class="t-step-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="t-step-text">
+              <strong data-i18n="tstep_3">Calculando resultados</strong>
+              <span class="t-step-state" data-i18n="state_pending">Pendiente</span>
+            </div>
+          </div>
+
+          <div class="t-step" id="t-step-4">
+            <div class="t-step-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="t-step-text">
+              <strong data-i18n="tstep_4">Finalizando operación</strong>
+              <span class="t-step-state" data-i18n="state_pending">Pendiente</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resultado final (aparece al llegar al 100%) -->
+        <div id="trade-result-banner" class="trade-result-card hidden">
+          <div class="result-badge" data-i18n="op_completed">¡Operación Exitosa!</div>
+          <div class="result-profit" id="trade-profit-amount">+ $ 0.00 USDT</div>
+          <div class="result-rate" id="trade-profit-rate">Rendimiento: +1.65% • Acreditado en Retirable</div>
+          <button id="btn-finish-trade" class="btn-operate compact" data-i18n="continue_btn">Continuar</button>
+        </div>
+
+        <blockquote class="quote-footer" data-i18n="quote_text">
+          "La disciplina hoy, la libertad mañana"
+        </blockquote>
+      </section>
+
+    </main>
+
+    <!-- BOTÓN FLOTANTE DE SOPORTE (Solo visible en Billetera, Depósito y Retiro) -->
+    <a id="floating-support" class="floating-support hidden" href="https://t.me/FluxSoporteOficial" target="_blank" rel="noopener" aria-label="Soporte">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#05131E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+      </svg>
+      <span data-i18n="support_btn">Soporte</span>
+    </a>
+
+    <!-- NAVEGACIÓN INFERIOR (4 PANTALLAS: CASA / REFERIDOS / RANKING / BILLETERA) -->
+    <nav id="bottom-nav" class="bottom-nav">
+      <button class="nav-item active" data-target="home">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        <span data-i18n="nav_home">Casa</span>
+      </button>
+
+      <button class="nav-item" data-target="referrals">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        <span data-i18n="nav_referrals">Referidos</span>
+      </button>
+
+      <button class="nav-item" data-target="ranking">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+          <path d="M4 22h16"/>
+          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+        </svg>
+        <span data-i18n="nav_ranking">Ranking</span>
+      </button>
+
+      <button class="nav-item" data-target="wallet">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="5" width="20" height="14" rx="3"/>
+          <path d="M16 12h.01"/>
+          <path d="M2 10h20"/>
+        </svg>
+        <span data-i18n="nav_wallet">Billetera</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- TOAST DE NOTIFICACIONES -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/app.js"></script>
 </body>
-                                                               </html>
+</html>
