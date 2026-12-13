@@ -1,16 +1,16 @@
 (function () {
   "use strict";
 
-  const BOT_USERNAME = "FluxTradeBot";
+  var BOT_USERNAME = "FluxTradeBot";
 
-  const WALLETS = {
+  var WALLETS = {
     TRC20: { address: "TX8hQ7F3eK2m9a1V4p6Z8tQ3sN7c9Fm9K3zL", color: "#FF3B5C", label: "T" },
     BEP20: { address: "0x71C7656EC7ab88b098defB751B7401B5f6d8976F", color: "#F3BA2F", label: "B" },
     TON:   { address: "UQBx79x9823kLmPq92sA01vN84jKlMnOpQrStUvWxYz12Ab", color: "#0098EA", label: "V" },
     ERC20: { address: "0x71C7656EC7ab88b098defB751B7401B5f6d8976F", color: "#8C9EFF", label: "E" }
   };
 
-  const TEXTS = {
+  var I18N = {
     es: {
       total_balance: "Saldo Total",
       bonus_pocket: "Bono",
@@ -247,9 +247,9 @@
     }
   };
 
-  const appState = {
+  var state = {
     lang: "es",
-    hideBalance: false,
+    hide: false,
     view: "home",
     depNet: "TRC20",
     withNet: "TRC20",
@@ -278,553 +278,535 @@
     ]
   };
 
-  let toastTimeout = null;
-  function notify(message, isWarning) {
-    const toast = document.getElementById("toast");
-    if (!toast) return;
-    toast.textContent = message;
-    toast.classList.toggle("error", Boolean(isWarning));
-    toast.classList.add("show");
-    clearTimeout(toastTimeout);
-    toastTimeout = setTimeout(function () {
-      toast.classList.remove("show");
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function setText(id, val) {
+    var el = byId(id);
+    if (el) el.textContent = val;
+  }
+
+  function setHtml(id, val) {
+    var el = byId(id);
+    if (el) el.innerHTML = val;
+  }
+
+  var toastTimer = null;
+  function showToast(msg, isWarn) {
+    var t = byId("toast");
+    if (!t) {
+      alert(msg);
+      return;
+    }
+    t.textContent = msg;
+    if (isWarn) t.classList.add("error");
+    else t.classList.remove("error");
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      t.classList.remove("show");
     }, 3000);
   }
 
-  function copyText(value) {
-    const str = String(value || "");
-    if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(str).catch(function () {});
-    } else {
-      const temp = document.createElement("textarea");
-      temp.value = str;
-      temp.setAttribute("readonly", "");
-      temp.style.position = "fixed";
-      temp.style.left = "-9999px";
-      document.body.appendChild(temp);
-      temp.select();
-      try { document.execCommand("copy"); } catch (e) {}
-      document.body.removeChild(temp);
+  function copyVal(text) {
+    var s = String(text || "");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(s).catch(function () {});
     }
-    notify(TEXTS[appState.lang].copied, false);
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = s;
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (e) {}
+    showToast(I18N[state.lang].copied, false);
   }
 
-  function fmt(num) {
-    if (appState.hideBalance) return "••••••";
-    return "$ " + Number(num || 0).toFixed(2);
+  function fmt(n) {
+    if (state.hide) return "••••••";
+    return "$ " + Number(n || 0).toFixed(2);
   }
 
-  function goView(name) {
-    if (appState.trading && name !== "trading") return;
-    appState.view = name;
+  function openView(name) {
+    if (state.trading && name !== "trading") return;
+    state.view = name;
 
-    const allViews = document.querySelectorAll(".view");
-    allViews.forEach(function (v) {
-      v.classList.remove("active");
-    });
+    var views = document.querySelectorAll(".view");
+    for (var i = 0; i < views.length; i++) {
+      views[i].classList.remove("active");
+    }
+    var cur = byId("view-" + name);
+    if (cur) cur.classList.add("active");
 
-    const activeView = document.getElementById("view-" + name);
-    if (activeView) activeView.classList.add("active");
-
-    const bottomNav = document.getElementById("bottom-nav");
-    if (bottomNav) {
+    var nav = byId("bottom-nav");
+    if (nav) {
       if (name === "trading") {
-        bottomNav.classList.add("hidden");
+        nav.classList.add("hidden");
       } else {
-        bottomNav.classList.remove("hidden");
-        document.querySelectorAll(".nav-item").forEach(function (btn) {
-          btn.classList.toggle("active", btn.getAttribute("data-target") === name);
-        });
-      }
-    }
-
-    const backBtn = document.getElementById("btn-back");
-    if (backBtn) {
-      const isMain = (name === "home" || name === "referrals" || name === "ranking" || name === "wallet" || name === "trading");
-      backBtn.classList.toggle("hidden", isMain);
-    }
-
-    const supportBtn = document.getElementById("floating-support");
-    if (supportBtn) {
-      const showSupport = (name === "wallet" || name === "deposit" || name === "withdraw");
-      supportBtn.classList.toggle("hidden", !showSupport);
-    }
-
-    const container = document.getElementById("views-container");
-    if (container) container.scrollTop = 0;
-  }
-
-  function setLang(code) {
-    if (!TEXTS[code]) return;
-    appState.lang = code;
-    const dict = TEXTS[code];
-
-    const lbl = document.getElementById("current-lang-label");
-    if (lbl) lbl.textContent = code.toUpperCase();
-
-    document.querySelectorAll(".lang-option").forEach(function (opt) {
-      opt.classList.toggle("active", opt.getAttribute("data-lang") === code);
-    });
-
-    document.querySelectorAll("[data-i18n]").forEach(function (el) {
-      const key = el.getAttribute("data-i18n");
-      if (dict[key] !== undefined) el.innerHTML = dict[key];
-    });
-
-    document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
-      const key = el.getAttribute("data-i18n-placeholder");
-      if (dict[key] !== undefined) el.setAttribute("placeholder", dict[key]);
-    });
-  }
-
-  function drawQR() {
-    const box = document.getElementById("deposit-qr-svg");
-    if (!box) return;
-
-    const info = WALLETS[appState.depNet] || WALLETS.TRC20;
-    const netLabel = document.getElementById("deposit-net-label");
-    if (netLabel) netLabel.textContent = appState.depNet;
-
-    const addrInput = document.getElementById("deposit-address-input");
-    if (addrInput) addrInput.value = info.address;
-
-    const grid = 21;
-    const px = 7;
-    const total = grid * px;
-    let h = 2166136261;
-    for (let i = 0; i < info.address.length; i++) {
-      h ^= info.address.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-
-    let cells = "";
-    for (let r = 0; r < grid; r++) {
-      for (let c = 0; c < grid; c++) {
-        const finder = (r < 7 && c < 7) || (r < 7 && c >= grid - 7) || (r >= grid - 7 && c < 7);
-        const center = (r >= 8 && r <= 12 && c >= 8 && c <= 12);
-        if (finder || center) continue;
-        h ^= (r * 31 + c * 17);
-        h = Math.imul(h, 16777619);
-        if ((h >>> 0) % 2 === 0) {
-          cells += '<rect x="' + (c * px) + '" y="' + (r * px) + '" width="' + px + '" height="' + px + '" rx="1.3" fill="#071324"/>';
+        nav.classList.remove("hidden");
+        var navBtns = document.querySelectorAll(".nav-item");
+        for (var j = 0; j < navBtns.length; j++) {
+          if (navBtns[j].getAttribute("data-target") === name) {
+            navBtns[j].classList.add("active");
+          } else {
+            navBtns[j].classList.remove("active");
+          }
         }
       }
     }
 
-    function eye(x, y) {
+    var back = byId("btn-back");
+    if (back) {
+      var isTop = (name === "home" || name === "referrals" || name === "ranking" || name === "wallet" || name === "trading");
+      if (isTop) back.classList.add("hidden");
+      else back.classList.remove("hidden");
+    }
+
+    var sup = byId("floating-support");
+    if (sup) {
+      if (name === "wallet" || name === "deposit" || name === "withdraw") {
+        sup.classList.remove("hidden");
+      } else {
+        sup.classList.add("hidden");
+      }
+    }
+
+    var cont = byId("views-container");
+    if (cont) cont.scrollTop = 0;
+  }
+
+  function applyLang(code) {
+    if (!I18N[code]) return;
+    state.lang = code;
+    var dict = I18N[code];
+
+    setText("current-lang-label", code.toUpperCase());
+
+    var opts = document.querySelectorAll(".lang-option");
+    for (var i = 0; i < opts.length; i++) {
+      if (opts[i].getAttribute("data-lang") === code) opts[i].classList.add("active");
+      else opts[i].classList.remove("active");
+    }
+
+    var nodes = document.querySelectorAll("[data-i18n]");
+    for (var j = 0; j < nodes.length; j++) {
+      var k = nodes[j].getAttribute("data-i18n");
+      if (dict[k] !== undefined) nodes[j].innerHTML = dict[k];
+    }
+
+    var phs = document.querySelectorAll("[data-i18n-placeholder]");
+    for (var m = 0; m < phs.length; m++) {
+      var pk = phs[m].getAttribute("data-i18n-placeholder");
+      if (dict[pk] !== undefined) phs[m].setAttribute("placeholder", dict[pk]);
+    }
+  }
+
+  function renderQR() {
+    var box = byId("deposit-qr-svg");
+    if (!box) return;
+
+    var w = WALLETS[state.depNet] || WALLETS.TRC20;
+    setText("deposit-net-label", state.depNet);
+    var inp = byId("deposit-address-input");
+    if (inp) inp.value = w.address;
+
+    var grid = 21;
+    var px = 7;
+    var total = grid * px;
+    var sum = 0;
+    for (var i = 0; i < w.address.length; i++) {
+      sum += w.address.charCodeAt(i) * (i + 1);
+    }
+
+    var rects = "";
+    for (var r = 0; r < grid; r++) {
+      for (var c = 0; c < grid; c++) {
+        var eyeArea = (r < 7 && c < 7) || (r < 7 && c >= grid - 7) || (r >= grid - 7 && c < 7);
+        var midArea = (r >= 8 && r <= 12 && c >= 8 && c <= 12);
+        if (eyeArea || midArea) continue;
+        if (((r * 13 + c * 7 + sum) % 2) === 0) {
+          rects += '<rect x="' + (c * px) + '" y="' + (r * px) + '" width="' + px + '" height="' + px + '" rx="1.2" fill="#071324"/>';
+        }
+      }
+    }
+
+    function corner(x, y) {
       return (
         '<rect x="' + x + '" y="' + y + '" width="' + (7 * px) + '" height="' + (7 * px) + '" rx="6" fill="none" stroke="#071324" stroke-width="4.5"/>' +
         '<rect x="' + (x + 2 * px) + '" y="' + (y + 2 * px) + '" width="' + (3 * px) + '" height="' + (3 * px) + '" rx="2.5" fill="#071324"/>'
       );
     }
 
-    const mid = total / 2;
+    var half = total / 2;
     box.innerHTML =
       '<svg width="168" height="168" viewBox="0 0 ' + total + ' ' + total + '" xmlns="http://www.w3.org/2000/svg">' +
       '<rect width="' + total + '" height="' + total + '" fill="#FFFFFF"/>' +
-      cells +
-      eye(2, 2) +
-      eye((grid - 7) * px - 2, 2) +
-      eye(2, (grid - 7) * px - 2) +
-      '<circle cx="' + mid + '" cy="' + mid + '" r="16" fill="' + info.color + '"/>' +
-      '<text x="' + mid + '" y="' + (mid + 5) + '" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="900" font-family="sans-serif">' + info.label + "</text>" +
+      rects +
+      corner(2, 2) +
+      corner((grid - 7) * px - 2, 2) +
+      corner(2, (grid - 7) * px - 2) +
+      '<circle cx="' + half + '" cy="' + half + '" r="16" fill="' + w.color + '"/>' +
+      '<text x="' + half + '" y="' + (half + 5) + '" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="900" font-family="sans-serif">' + w.label + "</text>" +
       "</svg>";
   }
 
-  function renderUI() {
-    const u = appState.user;
-    const total = Number(u.bonus) + Number(u.withdrawable);
-    const cap = Math.min(5, 1 + Number(u.referrals));
+  function renderAll() {
+    var u = state.user;
+    var tot = Number(u.bonus) + Number(u.withdrawable);
+    var cap = Math.min(5, 1 + Number(u.referrals));
 
-    const elUser = document.getElementById("user-username");
-    if (elUser) elUser.textContent = u.username;
+    setText("user-username", u.username);
+    setText("user-id", String(u.id));
 
-    const elId = document.getElementById("user-id");
-    if (elId) elId.textContent = String(u.id);
+    setText("home-total-balance", fmt(tot));
+    setText("home-bonus-balance", fmt(u.bonus));
+    setText("home-withdrawable-balance", fmt(u.withdrawable));
 
-    const hTotal = document.getElementById("home-total-balance");
-    if (hTotal) hTotal.textContent = fmt(total);
+    setText("wallet-total-balance", fmt(tot));
+    setText("wallet-withdrawable-inline", fmt(u.withdrawable));
+    setHtml("withdraw-available-balance", fmt(u.withdrawable) + " <small>USDT</small>");
 
-    const hBonus = document.getElementById("home-bonus-balance");
-    if (hBonus) hBonus.textContent = fmt(u.bonus);
+    setText("home-daily-cap", cap + "/5 ops/día");
+    setText("home-ops-count", String(u.ops));
 
-    const hWith = document.getElementById("home-withdrawable-balance");
-    if (hWith) hWith.textContent = fmt(u.withdrawable);
+    setHtml("ref-earnings", "$ " + Number(u.refEarnings).toFixed(2) + " <small>USDT</small>");
+    setText("ref-count", String(u.referrals));
 
-    const wTotal = document.getElementById("wallet-total-balance");
-    if (wTotal) wTotal.textContent = fmt(total);
+    var refInp = byId("ref-link-input");
+    if (refInp) refInp.value = "https://t.me/" + BOT_USERNAME + "?start=ref_" + u.id;
 
-    const wInline = document.getElementById("wallet-withdrawable-inline");
-    if (wInline) wInline.textContent = fmt(u.withdrawable);
-
-    const wdAvail = document.getElementById("withdraw-available-balance");
-    if (wdAvail) wdAvail.innerHTML = fmt(u.withdrawable) + " <small>USDT</small>";
-
-    const hCap = document.getElementById("home-daily-cap");
-    if (hCap) hCap.textContent = cap + "/5 ops/día";
-
-    const hOps = document.getElementById("home-ops-count");
-    if (hOps) hOps.textContent = String(u.ops);
-
-    const rEarn = document.getElementById("ref-earnings");
-    if (rEarn) rEarn.innerHTML = "$ " + Number(u.refEarnings).toFixed(2) + " <small>USDT</small>";
-
-    const rCount = document.getElementById("ref-count");
-    if (rCount) rCount.textContent = String(u.referrals);
-
-    const rLink = document.getElementById("ref-link-input");
-    if (rLink) rLink.value = "https://t.me/" + BOT_USERNAME + "?start=ref_" + u.id;
-
-    // Transacciones
-    const txList = document.getElementById("tx-list");
-    if (txList) {
-      txList.innerHTML = appState.txs.map(function (tx) {
-        const pos = tx.amount >= 0;
-        return (
+    var txBox = byId("tx-list");
+    if (txBox) {
+      var txHtml = "";
+      for (var i = 0; i < state.txs.length; i++) {
+        var tx = state.txs[i];
+        var ok = tx.amount >= 0;
+        txHtml +=
           '<div class="tx-item">' +
           '<div class="tx-left">' +
-          '<div class="tx-icon ' + (pos ? "green" : "") + '">' +
-          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + (pos ? "#00E676" : "#00E5FF") + '" stroke-width="2.2">' +
-          (pos ? '<path d="M12 5v14M5 12l7 7 7-7"/>' : '<path d="M12 19V5M5 12l7-7 7 7"/>') +
+          '<div class="tx-icon ' + (ok ? "green" : "") + '">' +
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + (ok ? "#00E676" : "#00E5FF") + '" stroke-width="2.2">' +
+          (ok ? '<path d="M12 5v14M5 12l7 7 7-7"/>' : '<path d="M12 19V5M5 12l7-7 7 7"/>') +
           "</svg></div>" +
           '<div><div class="tx-title">' + tx.title + '</div><div class="tx-sub">' + tx.sub + "</div></div>" +
           "</div>" +
           '<div class="tx-right">' +
-          '<div class="tx-amount ' + (pos ? "text-green" : "text-danger") + '">' + (pos ? "+ " : "- ") + Math.abs(tx.amount).toFixed(2) + " USDT</div>" +
+          '<div class="tx-amount ' + (ok ? "text-green" : "text-danger") + '">' + (ok ? "+ " : "- ") + Math.abs(tx.amount).toFixed(2) + " USDT</div>" +
           '<div class="tx-date">' + tx.date + "</div>" +
-          "</div></div>"
-        );
-      }).join("");
+          "</div></div>";
+      }
+      txBox.innerHTML = txHtml;
     }
 
-    // Ranking
-    const podium = document.getElementById("podium-container");
-    const rankList = document.getElementById("ranking-list");
-    if (podium && rankList) {
-      const top3 = appState.leaders.slice(0, 3);
-      const slots = [
-        { i: 1, tag: "#2", cls: "rank-2" },
-        { i: 0, tag: "#1", cls: "rank-1" },
-        { i: 2, tag: "#3", cls: "rank-3" }
+    var pod = byId("podium-container");
+    var rList = byId("ranking-list");
+    if (pod && rList) {
+      var top3 = state.leaders.slice(0, 3);
+      var order = [
+        { idx: 1, tag: "#2", cls: "rank-2" },
+        { idx: 0, tag: "#1", cls: "rank-1" },
+        { idx: 2, tag: "#3", cls: "rank-3" }
       ];
-      podium.innerHTML = slots.map(function (s) {
-        const item = top3[s.i] || { username: "---", profit: 0 };
-        return (
-          '<div class="podium-col ' + s.cls + '">' +
-          '<span class="podium-medal">' + s.tag + "</span>" +
-          '<div class="podium-name">' + item.username + "</div>" +
-          '<div class="podium-profit">$' + Number(item.profit).toLocaleString("en-US", { minimumFractionDigits: 2 }) + "</div>" +
-          "</div>"
-        );
-      }).join("");
+      var podHtml = "";
+      for (var p = 0; p < order.length; p++) {
+        var item = order[p];
+        var pl = top3[item.idx] || { username: "---", profit: 0 };
+        podHtml +=
+          '<div class="podium-col ' + item.cls + '">' +
+          '<span class="podium-medal">' + item.tag + "</span>" +
+          '<div class="podium-name">' + pl.username + "</div>" +
+          '<div class="podium-profit">$' + Number(pl.profit).toFixed(2) + "</div>" +
+          "</div>";
+      }
+      pod.innerHTML = podHtml;
 
-      const others = appState.leaders.slice(3).map(function (p, idx) {
-        return (
+      var listHtml = "";
+      for (var k = 3; k < state.leaders.length; k++) {
+        var row = state.leaders[k];
+        listHtml +=
           '<div class="rank-row">' +
-          '<div class="rank-left"><span class="rank-pos">#' + (idx + 4) + "</span><strong>" + p.username + "</strong></div>" +
-          '<span class="text-green"><strong>+$' + Number(p.profit).toFixed(2) + "</strong></span>" +
-          "</div>"
-        );
-      }).join("");
-
-      const meRow =
+          '<div class="rank-left"><span class="rank-pos">#' + (k + 1) + "</span><strong>" + row.username + "</strong></div>" +
+          '<span class="text-green"><strong>+$' + Number(row.profit).toFixed(2) + "</strong></span>" +
+          "</div>";
+      }
+      listHtml +=
         '<div class="rank-row me">' +
         '<div class="rank-left"><span class="rank-pos text-cyan">TÚ</span><strong>' + u.username + "</strong></div>" +
         '<span class="text-cyan"><strong>+$' + Number(u.withdrawable).toFixed(2) + "</strong></span>" +
         "</div>";
-
-      rankList.innerHTML = others + meRow;
+      rList.innerHTML = listHtml;
     }
 
-    drawQR();
+    renderQR();
   }
 
-  function runTrade() {
-    if (appState.trading) return;
-    if (appState.user.ops <= 0) {
-      notify(TEXTS[appState.lang].no_ops, true);
+  function startOp() {
+    if (state.trading) return;
+    if (state.user.ops <= 0) {
+      showToast(I18N[state.lang].no_ops, true);
       return;
     }
 
-    appState.trading = true;
-    goView("trading");
+    state.trading = true;
+    openView("trading");
 
-    const circle = document.getElementById("trade-progress-circle");
-    const pctEl = document.getElementById("trade-percent");
-    const banner = document.getElementById("trade-result-banner");
-    const len = 464.96;
+    var circ = byId("trade-progress-circle");
+    var pctEl = byId("trade-percent");
+    var banner = byId("trade-result-banner");
+    var totalLen = 464.96;
 
     if (banner) banner.classList.add("hidden");
-    if (circle) circle.style.strokeDashoffset = String(len);
+    if (circ) circ.style.strokeDashoffset = String(totalLen);
     if (pctEl) pctEl.textContent = "0%";
 
-    const stepIds = ["t-step-1", "t-step-2", "t-step-3", "t-step-4"];
-    stepIds.forEach(function (id) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.classList.remove("active", "done");
-      const st = el.querySelector(".t-step-state");
-      if (st) st.textContent = TEXTS[appState.lang].state_pending;
-    });
+    var ids = ["t-step-1", "t-step-2", "t-step-3", "t-step-4"];
+    for (var i = 0; i < ids.length; i++) {
+      var stEl = byId(ids[i]);
+      if (stEl) {
+        stEl.classList.remove("active");
+        stEl.classList.remove("done");
+        var lbl = stEl.querySelector(".t-step-state");
+        if (lbl) lbl.textContent = I18N[state.lang].state_pending;
+      }
+    }
 
-    const totalMs = 15000;
-    const t0 = Date.now();
+    var start = Date.now();
+    var dur = 15000;
 
-    const timer = setInterval(function () {
-      const elapsed = Date.now() - t0;
-      const ratio = Math.min(1, elapsed / totalMs);
-      const pct = Math.floor(ratio * 100);
+    var iv = setInterval(function () {
+      var elapsed = Date.now() - start;
+      var ratio = Math.min(1, elapsed / dur);
+      var pct = Math.floor(ratio * 100);
 
       if (pctEl) pctEl.textContent = pct + "%";
-      if (circle) circle.style.strokeDashoffset = String(len * (1 - ratio));
+      if (circ) circ.style.strokeDashoffset = String(totalLen * (1 - ratio));
 
-      const activeIdx = Math.min(3, Math.floor(ratio * 4));
-      stepIds.forEach(function (id, idx) {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const st = el.querySelector(".t-step-state");
-        if (idx < activeIdx || ratio >= 1) {
+      var activeIdx = Math.min(3, Math.floor(ratio * 4));
+      for (var s = 0; s < ids.length; s++) {
+        var el = byId(ids[s]);
+        if (!el) continue;
+        var sLbl = el.querySelector(".t-step-state");
+        if (s < activeIdx || ratio >= 1) {
           el.classList.remove("active");
           el.classList.add("done");
-          if (st) st.textContent = TEXTS[appState.lang].state_done;
-        } else if (idx === activeIdx) {
+          if (sLbl) sLbl.textContent = I18N[state.lang].state_done;
+        } else if (s === activeIdx) {
           el.classList.add("active");
-          if (st) st.textContent = TEXTS[appState.lang].state_progress;
+          if (sLbl) sLbl.textContent = I18N[state.lang].state_progress;
         }
-      });
+      }
 
       if (ratio >= 1) {
-        clearInterval(timer);
-        finishTrade();
+        clearInterval(iv);
+        var cap = Number(state.user.bonus) + Number(state.user.withdrawable);
+        var pctGain = +(1.2 + Math.random() * 0.8).toFixed(2);
+        var gain = +(cap * (pctGain / 100)).toFixed(2);
+
+        state.user.withdrawable = +(Number(state.user.withdrawable) + gain).toFixed(2);
+        state.user.ops = Math.max(0, Number(state.user.ops) - 1);
+
+        state.txs.unshift({
+          title: "Ganancia de trading",
+          sub: "Copy Trading (+" + pctGain + "%)",
+          amount: gain,
+          date: "Ahora"
+        });
+
+        setText("trade-profit-amount", "+ $ " + gain.toFixed(2) + " USDT");
+        setText("trade-profit-rate", "Rendimiento: +" + pctGain + "% • Acreditado en Retirable");
+        if (banner) banner.classList.remove("hidden");
+
+        renderAll();
       }
     }, 100);
   }
 
-  function finishTrade() {
-    const capital = Number(appState.user.bonus) + Number(appState.user.withdrawable);
-    const rate = +(1.2 + Math.random() * 0.8).toFixed(2);
-    const gain = +(capital * (rate / 100)).toFixed(2);
-
-    appState.user.withdrawable = +(Number(appState.user.withdrawable) + gain).toFixed(2);
-    appState.user.ops = Math.max(0, Number(appState.user.ops) - 1);
-
-    appState.txs.unshift({
-      title: "Ganancia de trading",
-      sub: "Copy Trading (+" + rate + "%)",
-      amount: gain,
-      date: "Ahora"
-    });
-
-    const pAmt = document.getElementById("trade-profit-amount");
-    if (pAmt) pAmt.textContent = "+ $ " + gain.toFixed(2) + " USDT";
-
-    const pRate = document.getElementById("trade-profit-rate");
-    if (pRate) pRate.textContent = "Rendimiento: +" + rate + "% • Acreditado en Retirable";
-
-    const banner = document.getElementById("trade-result-banner");
-    if (banner) banner.classList.remove("hidden");
-
-    renderUI();
-  }
-
-  function submitWithdraw() {
-    const dict = TEXTS[appState.lang];
-    if (!appState.user.hasDeposited) {
-      notify(dict.no_deposit, true);
-      return;
+  function wireEvents() {
+    var navBtns = document.querySelectorAll(".nav-item");
+    for (var i = 0; i < navBtns.length; i++) {
+      navBtns[i].onclick = function () {
+        openView(this.getAttribute("data-target"));
+      };
     }
 
-    const addrInput = document.getElementById("withdraw-address");
-    const amtInput = document.getElementById("withdraw-amount");
-    const addr = addrInput ? addrInput.value.trim() : "";
-    const amt = amtInput ? parseFloat(amtInput.value) : 0;
-
-    if (addr.length < 12) {
-      notify(dict.invalid_addr_err, true);
-      return;
-    }
-    if (isNaN(amt) || amt < 3) {
-      notify(dict.min_withdraw_err, true);
-      return;
-    }
-    if (amt > appState.user.withdrawable) {
-      notify(dict.insufficient_err, true);
-      return;
+    var secCards = document.querySelectorAll("[data-nav]");
+    for (var j = 0; j < secCards.length; j++) {
+      secCards[j].onclick = function () {
+        openView(this.getAttribute("data-nav"));
+      };
     }
 
-    appState.user.withdrawable = +(Number(appState.user.withdrawable) - amt).toFixed(2);
-    appState.txs.unshift({
-      title: "Retiro USDT",
-      sub: "Red " + appState.withNet + " • Pendiente",
-      amount: -amt,
-      date: "Ahora"
-    });
+    var backBtn = byId("btn-back");
+    if (backBtn) backBtn.onclick = function () { openView("wallet"); };
 
-    if (amtInput) amtInput.value = "";
-    notify(dict.withdraw_ok, false);
-    renderUI();
-    goView("wallet");
-  }
+    var langBtn = byId("btn-lang");
+    var langMenu = byId("lang-dropdown");
+    if (langBtn && langMenu) {
+      langBtn.onclick = function (ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        if (langMenu.classList.contains("hidden")) langMenu.classList.remove("hidden");
+        else langMenu.classList.add("hidden");
+      };
+    }
 
-  function attachClicks() {
-    // Delegación global para botones de navegación
-    document.addEventListener("click", function (e) {
-      const target = e.target;
-
-      // Cerrar menú idioma si se toca fuera
-      const langMenu = document.getElementById("lang-dropdown");
-      const langBtn = document.getElementById("btn-lang");
-      if (langMenu && !langMenu.classList.contains("hidden")) {
-        if (!langMenu.contains(target) && (!langBtn || !langBtn.contains(target))) {
-          langMenu.classList.add("hidden");
-        }
-      }
-
-      const navBtn = target.closest(".nav-item");
-      if (navBtn && navBtn.getAttribute("data-target")) {
-        goView(navBtn.getAttribute("data-target"));
-        return;
-      }
-
-      const dataNav = target.closest("[data-nav]");
-      if (dataNav && dataNav.getAttribute("data-nav")) {
-        goView(dataNav.getAttribute("data-nav"));
-        return;
-      }
-
-      if (target.closest("#btn-back")) {
-        goView("wallet");
-        return;
-      }
-
-      if (target.closest("#btn-lang")) {
-        if (langMenu) langMenu.classList.toggle("hidden");
-        return;
-      }
-
-      const langOpt = target.closest(".lang-option");
-      if (langOpt && langOpt.getAttribute("data-lang")) {
-        setLang(langOpt.getAttribute("data-lang"));
+    var langOpts = document.querySelectorAll(".lang-option");
+    for (var k = 0; k < langOpts.length; k++) {
+      langOpts[k].onclick = function (ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        applyLang(this.getAttribute("data-lang"));
         if (langMenu) langMenu.classList.add("hidden");
-        return;
-      }
+      };
+    }
 
-      if (target.closest("#btn-toggle-balance")) {
-        appState.hideBalance = !appState.hideBalance;
-        renderUI();
-        return;
-      }
+    var eyeBtn = byId("btn-toggle-balance");
+    if (eyeBtn) {
+      eyeBtn.onclick = function () {
+        state.hide = !state.hide;
+        renderAll();
+      };
+    }
 
-      if (target.closest("#btn-copy-id")) {
-        copyText(appState.user.id);
-        return;
-      }
+    var copyIdBtn = byId("btn-copy-id");
+    if (copyIdBtn) {
+      copyIdBtn.onclick = function () {
+        copyVal(state.user.id);
+      };
+    }
 
-      if (target.closest("#btn-copy-ref-icon") || target.closest("#btn-copy-ref-main")) {
-        const inp = document.getElementById("ref-link-input");
-        copyText(inp ? inp.value : "https://t.me/" + BOT_USERNAME + "?start=ref_" + appState.user.id);
-        return;
-      }
+    var copyRef1 = byId("btn-copy-ref-icon");
+    var copyRef2 = byId("btn-copy-ref-main");
+    var doCopyRef = function () {
+      var r = byId("ref-link-input");
+      copyVal(r ? r.value : "https://t.me/" + BOT_USERNAME + "?start=ref_" + state.user.id);
+    };
+    if (copyRef1) copyRef1.onclick = doCopyRef;
+    if (copyRef2) copyRef2.onclick = doCopyRef;
 
-      if (target.closest("#btn-start-trade")) {
-        runTrade();
-        return;
-      }
+    var tradeBtn = byId("btn-start-trade");
+    if (tradeBtn) tradeBtn.onclick = startOp;
 
-      if (target.closest("#btn-finish-trade")) {
-        appState.trading = false;
-        goView("home");
-        return;
-      }
+    var finBtn = byId("btn-finish-trade");
+    if (finBtn) {
+      finBtn.onclick = function () {
+        state.trading = false;
+        openView("home");
+      };
+    }
 
-      if (target.closest("#btn-close-trading")) {
-        const banner = document.getElementById("trade-result-banner");
-        if (banner && !banner.classList.contains("hidden")) {
-          appState.trading = false;
-          goView("home");
+    var closeTradeBtn = byId("btn-close-trading");
+    if (closeTradeBtn) {
+      closeTradeBtn.onclick = function () {
+        var b = byId("trade-result-banner");
+        if (b && !b.classList.contains("hidden")) {
+          state.trading = false;
+          openView("home");
         }
-        return;
-      }
+      };
+    }
 
-      if (target.closest("#btn-go-deposit")) {
-        goView("deposit");
-        return;
-      }
+    var goDep = byId("btn-go-deposit");
+    if (goDep) goDep.onclick = function () { openView("deposit"); };
 
-      if (target.closest("#btn-go-withdraw")) {
-        if (!appState.user.hasDeposited) {
-          notify(TEXTS[appState.lang].no_deposit, true);
+    var goWith = byId("btn-go-withdraw");
+    if (goWith) {
+      goWith.onclick = function () {
+        if (!state.user.hasDeposited) {
+          showToast(I18N[state.lang].no_deposit, true);
           return;
         }
-        goView("withdraw");
-        return;
-      }
+        openView("withdraw");
+      };
+    }
 
-      const depTab = target.closest("#deposit-networks .net-tab");
-      if (depTab && depTab.getAttribute("data-net")) {
-        document.querySelectorAll("#deposit-networks .net-tab").forEach(function (t) {
-          t.classList.remove("active");
-        });
-        depTab.classList.add("active");
-        appState.depNet = depTab.getAttribute("data-net");
-        drawQR();
-        return;
-      }
+    var depTabs = document.querySelectorAll("#deposit-networks .net-tab");
+    for (var d = 0; d < depTabs.length; d++) {
+      depTabs[d].onclick = function () {
+        for (var x = 0; x < depTabs.length; x++) depTabs[x].classList.remove("active");
+        this.classList.add("active");
+        state.depNet = this.getAttribute("data-net");
+        renderQR();
+      };
+    }
 
-      if (target.closest("#btn-copy-deposit")) {
-        const inp = document.getElementById("deposit-address-input");
-        copyText(inp ? inp.value : "");
-        return;
-      }
+    var copyDep = byId("btn-copy-deposit");
+    if (copyDep) {
+      copyDep.onclick = function () {
+        var inp = byId("deposit-address-input");
+        copyVal(inp ? inp.value : "");
+      };
+    }
 
-      const withTab = target.closest("#withdraw-networks .net-tab");
-      if (withTab && withTab.getAttribute("data-net")) {
-        document.querySelectorAll("#withdraw-networks .net-tab").forEach(function (t) {
-          t.classList.remove("active");
-        });
-        withTab.classList.add("active");
-        appState.withNet = withTab.getAttribute("data-net");
-        return;
-      }
+    var withTabs = document.querySelectorAll("#withdraw-networks .net-tab");
+    for (var w = 0; w < withTabs.length; w++) {
+      withTabs[w].onclick = function () {
+        for (var y = 0; y < withTabs.length; y++) withTabs[y].classList.remove("active");
+        this.classList.add("active");
+        state.withNet = this.getAttribute("data-net");
+      };
+    }
 
-      if (target.closest("#btn-max-withdraw")) {
-        const amtInp = document.getElementById("withdraw-amount");
-        if (amtInp) amtInp.value = Number(appState.user.withdrawable).toFixed(2);
-        return;
-      }
+    var maxBtn = byId("btn-max-withdraw");
+    if (maxBtn) {
+      maxBtn.onclick = function () {
+        var a = byId("withdraw-amount");
+        if (a) a.value = Number(state.user.withdrawable).toFixed(2);
+      };
+    }
 
-      if (target.closest("#btn-paste-address")) {
-        if (navigator.clipboard && navigator.clipboard.readText) {
-          navigator.clipboard.readText().then(function (txt) {
-            const addrInp = document.getElementById("withdraw-address");
-            if (txt && addrInp) addrInp.value = txt;
-          }).catch(function () {});
+    var subWith = byId("btn-submit-withdraw");
+    if (subWith) {
+      subWith.onclick = function () {
+        var dict = I18N[state.lang];
+        if (!state.user.hasDeposited) {
+          showToast(dict.no_deposit, true);
+          return;
         }
-        return;
-      }
+        var addrEl = byId("withdraw-address");
+        var amtEl = byId("withdraw-amount");
+        var addr = addrEl ? addrEl.value.trim() : "";
+        var amt = amtEl ? parseFloat(amtEl.value) : 0;
 
-      if (target.closest("#btn-submit-withdraw")) {
-        submitWithdraw();
-      }
-    });
+        if (addr.length < 12) { showToast(dict.invalid_addr_err, true); return; }
+        if (isNaN(amt) || amt < 3) { showToast(dict.min_withdraw_err, true); return; }
+        if (amt > state.user.withdrawable) { showToast(dict.insufficient_err, true); return; }
+
+        state.user.withdrawable = +(Number(state.user.withdrawable) - amt).toFixed(2);
+        state.txs.unshift({
+          title: "Retiro USDT",
+          sub: "Red " + state.withNet + " • Pendiente",
+          amount: -amt,
+          date: "Ahora"
+        });
+        if (amtEl) amtEl.value = "";
+        showToast(dict.withdraw_ok, false);
+        renderAll();
+        openView("wallet");
+      };
+    }
   }
 
-  function startApp() {
+  function init() {
     if (window.Telegram && window.Telegram.WebApp) {
       try {
         window.Telegram.WebApp.ready();
         window.Telegram.WebApp.expand();
       } catch (e) {}
     }
-    attachClicks();
-    setLang(appState.lang);
-    renderUI();
-    goView("home");
+    wireEvents();
+    applyLang(state.lang);
+    renderAll();
+    openView("home");
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", startApp);
+    document.addEventListener("DOMContentLoaded", init);
   } else {
-    startApp();
+    init();
   }
 })();
