@@ -1,17 +1,12 @@
 /**
- * FLUX Mini App - Core Engine
- * Arquitectura ligera sin dependencias, diseñada para >30,000 usuarios concurrentes.
- * Implementa: 3 bolsillos, operaciones de 15s (1.2% - 2.0%), límites diarios (máx 5),
- * referidos (5% + 1 op), validación de depósito en retiros, QR SVG e i18n (ES/EN/RU).
+ * FLUX Mini App - Core Engine (v1.1 Fixed & Hardened)
+ * Cada bloque está protegido para que ningún error detenga la UI ni los eventos.
  */
 
 (() => {
   "use strict";
 
-  // =========================================================================
-  // 1. CONFIGURACIÓN & DICCIONARIO I18N (ESPAÑOL, INGLÉS, RUSO)
-  // =========================================================================
-  const API_BASE = "/api/v1"; // Endpoint FastAPI
+  const API_BASE = "/api/v1";
   const BOT_USERNAME = "FluxTradeBot";
 
   const DEPOSIT_WALLETS = {
@@ -258,9 +253,6 @@
     }
   };
 
-  // =========================================================================
-  // 2. ESTADO DE APLICACIÓN (Single Source of Truth en memoria)
-  // =========================================================================
   const state = {
     lang: "es",
     hideBalances: false,
@@ -274,10 +266,10 @@
       bonus_balance: 10.00,
       withdrawable_balance: 0.00,
       ops_available: 1,
-      daily_ops_cap: 1, // 1 base + referidos (tope 5/día)
+      daily_ops_cap: 1,
       referrals_count: 0,
       referral_earnings: 0.00,
-      has_deposited: false // Regla de negocio: si es false, bloquea retiro con Toast
+      has_deposited: false
     },
     transactions: [
       { type: "bonus", title: "Bono recibido", sub: "Promoción bienvenida", amount: 10.00, date: "Hoy" }
@@ -293,26 +285,26 @@
     ]
   };
 
-  // =========================================================================
-  // 3. INICIALIZACIÓN TELEGRAM WEBAPP & BACKEND SYNC
-  // =========================================================================
-  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
 
   function initTelegram() {
-    if (!tg) return;
-    tg.ready();
-    tg.expand();
-    if (tg.setHeaderColor) tg.setHeaderColor("#050912");
-    if (tg.setBackgroundColor) tg.setBackgroundColor("#050912");
+    try {
+      if (!tg) return;
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor("#050912");
+      if (tg.setBackgroundColor) tg.setBackgroundColor("#050912");
 
-    const tgUser = tg.initDataUnsafe && tg.initDataUnsafe.user;
-    if (tgUser) {
-      state.user.id = tgUser.id;
-      state.user.username = tgUser.username ? `@${tgUser.username}` : tgUser.first_name;
-      if (tgUser.language_code && I18N[tgUser.language_code]) {
-        state.lang = tgUser.language_code;
+      const tgUser = tg.initDataUnsafe && tg.initDataUnsafe.user;
+      if (tgUser) {
+        if (tgUser.id) state.user.id = tgUser.id;
+        if (tgUser.username) state.user.username = `@${tgUser.username}`;
+        else if (tgUser.first_name) state.user.username = tgUser.first_name;
+        if (tgUser.language_code && I18N[tgUser.language_code]) {
+          state.lang = tgUser.language_code;
+        }
       }
-    }
+    } catch (_) {}
   }
 
   async function syncUserWithBackend() {
@@ -323,18 +315,13 @@
       });
       if (!res.ok) return;
       const data = await res.json();
-      Object.assign(state.user, data.user);
+      if (data.user) Object.assign(state.user, data.user);
       if (Array.isArray(data.transactions)) state.transactions = data.transactions;
       if (Array.isArray(data.ranking)) state.ranking = data.ranking;
       renderAll();
-    } catch (_) {
-      // Mantiene estado local fluido si aún no hay conexión con backend
-    }
+    } catch (_) {}
   }
 
-  // =========================================================================
-  // 4. NAVEGACIÓN & CONTROL DE VISIBILIDAD (SOPORTE FLOTANTE Y BACK)
-  // =========================================================================
   const MAIN_VIEWS = ["home", "referrals", "ranking", "wallet"];
   const SUPPORT_VIEWS = ["wallet", "deposit", "withdraw"];
 
@@ -347,74 +334,85 @@
     const target = document.getElementById(`view-${viewName}`);
     if (target) target.classList.add("active");
 
-    // Actualizar barra inferior
     const navBar = document.getElementById("bottom-nav");
-    if (viewName === "trading") {
-      navBar.classList.add("hidden");
-    } else {
-      navBar.classList.remove("hidden");
-      document.querySelectorAll(".nav-item").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.target === viewName);
-      });
+    if (navBar) {
+      if (viewName === "trading") {
+        navBar.classList.add("hidden");
+      } else {
+        navBar.classList.remove("hidden");
+        document.querySelectorAll(".nav-item").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.target === viewName);
+        });
+      }
     }
 
-    // Botón Atrás en subvistas (Depósito / Retiro)
     const btnBack = document.getElementById("btn-back");
-    btnBack.classList.toggle("hidden", MAIN_VIEWS.includes(viewName) || viewName === "trading");
+    if (btnBack) {
+      btnBack.classList.toggle("hidden", MAIN_VIEWS.includes(viewName) || viewName === "trading");
+    }
 
-    // Botón flotante de Soporte (solo en Billetera, Depósito y Retiro)
     const supportBtn = document.getElementById("floating-support");
-    supportBtn.classList.toggle("hidden", !SUPPORT_VIEWS.includes(viewName));
+    if (supportBtn) {
+      supportBtn.classList.toggle("hidden", !SUPPORT_VIEWS.includes(viewName));
+    }
 
-    // Scroll al inicio
-    document.getElementById("views-container").scrollTop = 0;
+    const scroller = document.getElementById("views-container");
+    if (scroller) scroller.scrollTop = 0;
 
     if (tg && tg.HapticFeedback) {
-      tg.HapticFeedback.selectionChanged();
+      try { tg.HapticFeedback.selectionChanged(); } catch (_) {}
     }
   }
 
-  // =========================================================================
-  // 5. RENDERIZADO QUIRÚRGICO DE UI
-  // =========================================================================
   function formatMoney(val) {
     if (state.hideBalances) return "••••••";
-    return `$ ${Number(val).toFixed(2)}`;
+    return `$ ${Number(val || 0).toFixed(2)}`;
+  }
+
+  function setText(id, text) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  }
+
+  function setHTML(id, html) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = html;
   }
 
   function renderAll() {
-    const u = state.user;
-    const totalBalance = u.bonus_balance + u.withdrawable_balance;
-    const effectiveCap = Math.min(5, 1 + u.referrals_count);
+    try {
+      const u = state.user;
+      const totalBalance = Number(u.bonus_balance || 0) + Number(u.withdrawable_balance || 0);
+      const effectiveCap = Math.min(5, 1 + Number(u.referrals_count || 0));
 
-    // Header
-    document.getElementById("user-username").textContent = u.username;
-    document.getElementById("user-id").textContent = u.id;
+      setText("user-username", u.username);
+      setText("user-id", String(u.id));
 
-    // Saldos Home & Wallet & Withdraw
-    document.getElementById("home-total-balance").textContent = formatMoney(totalBalance);
-    document.getElementById("home-bonus-balance").textContent = formatMoney(u.bonus_balance);
-    document.getElementById("home-withdrawable-balance").textContent = formatMoney(u.withdrawable_balance);
-    document.getElementById("wallet-total-balance").textContent = formatMoney(totalBalance);
-    document.getElementById("wallet-withdrawable-inline").textContent = formatMoney(u.withdrawable_balance);
-    document.getElementById("withdraw-available-balance").innerHTML = `${formatMoney(u.withdrawable_balance)} <small>USDT</small>`;
+      setText("home-total-balance", formatMoney(totalBalance));
+      setText("home-bonus-balance", formatMoney(u.bonus_balance));
+      setText("home-withdrawable-balance", formatMoney(u.withdrawable_balance));
+      setText("wallet-total-balance", formatMoney(totalBalance));
+      setText("wallet-withdrawable-inline", formatMoney(u.withdrawable_balance));
+      setHTML("withdraw-available-balance", `${formatMoney(u.withdrawable_balance)} <small>USDT</small>`);
 
-    // Operaciones
-    document.getElementById("home-daily-cap").textContent = `${effectiveCap}/5 ops/día`;
-    document.getElementById("home-ops-count").textContent = u.ops_available;
+      setText("home-daily-cap", `${effectiveCap}/5 ops/día`);
+      setText("home-ops-count", String(u.ops_available));
 
-    // Referidos
-    document.getElementById("ref-earnings").innerHTML = `$ ${u.referral_earnings.toFixed(2)} <small>USDT</small>`;
-    document.getElementById("ref-count").textContent = u.referrals_count;
-    document.getElementById("ref-link-input").value = `https://t.me/${BOT_USERNAME}?start=ref_${u.id}`;
+      setHTML("ref-earnings", `$ ${Number(u.referral_earnings || 0).toFixed(2)} <small>USDT</small>`);
+      setText("ref-count", String(u.referrals_count || 0));
 
-    renderTransactions();
-    renderRanking();
-    renderDepositQR();
+      const refInput = document.getElementById("ref-link-input");
+      if (refInput) refInput.value = `https://t.me/${BOT_USERNAME}?start=ref_${u.id}`;
+
+      renderTransactions();
+      renderRanking();
+      renderDepositQR();
+    } catch (_) {}
   }
 
   function renderTransactions() {
     const container = document.getElementById("tx-list");
+    if (!container) return;
     container.innerHTML = state.transactions.map(tx => {
       const isPositive = tx.amount >= 0;
       const sign = isPositive ? "+" : "-";
@@ -448,9 +446,9 @@
   function renderRanking() {
     const podium = document.getElementById("podium-container");
     const list = document.getElementById("ranking-list");
-    const top3 = state.ranking.slice(0, 3);
+    if (!podium || !list) return;
 
-    // Orden visual podio: #2, #1, #3
+    const top3 = state.ranking.slice(0, 3);
     const order = [
       { idx: 1, label: "#2", cls: "rank-2" },
       { idx: 0, label: "#1", cls: "rank-1" },
@@ -463,7 +461,7 @@
         <div class="podium-col ${item.cls}">
           <span class="podium-medal">${item.label}</span>
           <div class="podium-name">${player.username}</div>
-          <div class="podium-profit">$${player.profit.toLocaleString("en-US", { minimumFractionDigits: 2 })}</div>
+          <div class="podium-profit">$${Number(player.profit).toLocaleString("en-US", { minimumFractionDigits: 2 })}</div>
         </div>
       `;
     }).join("");
@@ -475,7 +473,7 @@
           <span class="rank-pos">#${i + 4}</span>
           <strong>${p.username}</strong>
         </div>
-        <span class="text-green"><strong>+$${p.profit.toFixed(2)}</strong></span>
+        <span class="text-green"><strong>+$${Number(p.profit).toFixed(2)}</strong></span>
       </div>
     `).join("") + `
       <div class="rank-row me">
@@ -483,26 +481,30 @@
           <span class="rank-pos text-cyan">TÚ</span>
           <strong>${state.user.username}</strong>
         </div>
-        <span class="text-cyan"><strong>+$${state.user.withdrawable_balance.toFixed(2)}</strong></span>
+        <span class="text-cyan"><strong>+$${Number(state.user.withdrawable_balance).toFixed(2)}</strong></span>
       </div>
     `;
   }
 
-  // Generador de Código QR 100% Vectorial SVG determinista por dirección
   function renderDepositQR() {
+    const qrBox = document.getElementById("deposit-qr-svg");
+    if (!qrBox) return;
+
     const net = state.selectedDepositNet;
-    const wallet = DEPOSIT_WALLETS[net];
-    document.getElementById("deposit-net-label").textContent = net;
-    document.getElementById("deposit-address-input").value = wallet.address;
+    const wallet = DEPOSIT_WALLETS[net] || DEPOSIT_WALLETS.TRC20;
+    setText("deposit-net-label", net);
+
+    const addrInput = document.getElementById("deposit-address-input");
+    if (addrInput) addrInput.value = wallet.address;
 
     const size = 21;
-    let seed = 0;
+    const cell = 7;
+    let seed = 1337;
     for (let i = 0; i < wallet.address.length; i++) {
-      seed = (seed * 31 + wallet.address.charCodeAt(i)) % 1000003;
+      seed = ((seed * 31) + wallet.address.charCodeAt(i)) % 1000003;
     }
 
     let rects = "";
-    const cell = 7;
     const isFinder = (r, c) =>
       (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
     const isCenterLogo = (r, c) => r >= 8 && r <= 12 && c >= 8 && c <= 12;
@@ -510,7 +512,7 @@
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
         if (isFinder(r, c) || isCenterLogo(r, c)) continue;
-        seed = (seed * 16807) % 2147483647;
+        seed = ((seed * 1103515245) + 12345) % 2147483647;
         if (seed % 2 === 0) {
           rects += `<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}" rx="1.4" fill="#071324"/>`;
         }
@@ -523,7 +525,7 @@
       <rect x="${x + 2 * cell}" y="${y + 2 * cell}" width="${3 * cell}" height="${3 * cell}" rx="2.5" fill="#071324"/>
     `;
 
-    document.getElementById("deposit-qr-svg").innerHTML = `
+    qrBox.innerHTML = `
       <svg width="168" height="168" viewBox="0 0 ${totalPx} ${totalPx}" xmlns="http://www.w3.org/2000/svg">
         <rect width="${totalPx}" height="${totalPx}" fill="#FFFFFF"/>
         ${rects}
@@ -536,9 +538,6 @@
     `;
   }
 
-  // =========================================================================
-  // 6. MOTOR DE OPERACIONES (15 SEGUNDOS + GANANCIA FIJA 1.2% - 2.0%)
-  // =========================================================================
   function startTradingOperation() {
     if (state.isTrading) return;
 
@@ -555,9 +554,9 @@
     const resultBanner = document.getElementById("trade-result-banner");
     const circumference = 464.96;
 
-    resultBanner.classList.add("hidden");
-    circle.style.strokeDashoffset = circumference;
-    percentLabel.textContent = "0%";
+    if (resultBanner) resultBanner.classList.add("hidden");
+    if (circle) circle.style.strokeDashoffset = String(circumference);
+    if (percentLabel) percentLabel.textContent = "0%";
 
     const steps = [
       document.getElementById("t-step-1"),
@@ -567,11 +566,13 @@
     ];
 
     steps.forEach(s => {
+      if (!s) return;
       s.classList.remove("active", "done");
-      s.querySelector(".t-step-state").textContent = I18N[state.lang].state_pending;
+      const st = s.querySelector(".t-step-state");
+      if (st) st.textContent = I18N[state.lang].state_pending;
     });
 
-    const durationMs = 15000; // Exactamente 15 segundos
+    const durationMs = 15000;
     const startTime = performance.now();
 
     function updateFrame(now) {
@@ -579,20 +580,20 @@
       const progress = Math.min(1, elapsed / durationMs);
       const pct = Math.floor(progress * 100);
 
-      percentLabel.textContent = `${pct}%`;
-      circle.style.strokeDashoffset = circumference * (1 - progress);
+      if (percentLabel) percentLabel.textContent = `${pct}%`;
+      if (circle) circle.style.strokeDashoffset = String(circumference * (1 - progress));
 
-      // Activar pasos progresivamente
       const currentStepIdx = Math.min(3, Math.floor(progress * 4));
       steps.forEach((stepEl, idx) => {
+        if (!stepEl) return;
         const stateText = stepEl.querySelector(".t-step-state");
         if (idx < currentStepIdx || progress === 1) {
           stepEl.classList.remove("active");
           stepEl.classList.add("done");
-          stateText.textContent = I18N[state.lang].state_done;
+          if (stateText) stateText.textContent = I18N[state.lang].state_done;
         } else if (idx === currentStepIdx) {
           stepEl.classList.add("active");
-          stateText.textContent = I18N[state.lang].state_progress;
+          if (stateText) stateText.textContent = I18N[state.lang].state_progress;
         }
       });
 
@@ -607,13 +608,10 @@
   }
 
   async function completeTradeCalculation() {
-    // Opera con TODO el saldo disponible (Bono + Retirable)
-    const totalCapital = state.user.bonus_balance + state.user.withdrawable_balance;
-    // Rendimiento aleatorio garantizado entre 1.2% y 2.0%
+    const totalCapital = Number(state.user.bonus_balance) + Number(state.user.withdrawable_balance);
     const yieldPct = +(1.2 + Math.random() * 0.8).toFixed(2);
     const profit = +(totalCapital * (yieldPct / 100)).toFixed(2);
 
-    // Sincronización con backend FastAPI si está conectado
     if (tg && tg.initData) {
       try {
         const res = await fetch(`${API_BASE}/operations/execute`, {
@@ -625,14 +623,13 @@
         });
         if (res.ok) {
           const data = await res.json();
-          Object.assign(state.user, data.user);
+          if (data.user) Object.assign(state.user, data.user);
         }
       } catch (_) {}
     }
 
-    // Actualización local inmediata
-    state.user.withdrawable_balance = +(state.user.withdrawable_balance + profit).toFixed(2);
-    state.user.ops_available = Math.max(0, state.user.ops_available - 1);
+    state.user.withdrawable_balance = +(Number(state.user.withdrawable_balance) + profit).toFixed(2);
+    state.user.ops_available = Math.max(0, Number(state.user.ops_available) - 1);
 
     state.transactions.unshift({
       type: "profit",
@@ -642,32 +639,33 @@
       date: "Ahora"
     });
 
-    document.getElementById("trade-profit-amount").textContent = `+ $ ${profit.toFixed(2)} USDT`;
-    document.getElementById("trade-profit-rate").textContent = `Rendimiento: +${yieldPct}% • Acreditado en Retirable`;
-    document.getElementById("trade-result-banner").classList.remove("hidden");
+    setText("trade-profit-amount", `+ $ ${profit.toFixed(2)} USDT`);
+    setText("trade-profit-rate", `Rendimiento: +${yieldPct}% • Acreditado en Retirable`);
+    const banner = document.getElementById("trade-result-banner");
+    if (banner) banner.classList.remove("hidden");
 
     if (tg && tg.HapticFeedback) {
-      tg.HapticFeedback.notificationOccurred("success");
+      try { tg.HapticFeedback.notificationOccurred("success"); } catch (_) {}
     }
 
     renderAll();
   }
 
-  // =========================================================================
-  // 7. LÓGICA DE RETIROS Y VALIDACIONES
-  // =========================================================================
   function handleWithdrawSubmit() {
     const dict = I18N[state.lang];
 
-    // REGLA OBLIGATORIA: Si no ha depositado, mostrar Toast exacto
     if (!state.user.has_deposited) {
       showToast("Retiro habilitado solo para usuarios con al menos 1 depósito", true);
-      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("warning");
+      if (tg && tg.HapticFeedback) {
+        try { tg.HapticFeedback.notificationOccurred("warning"); } catch (_) {}
+      }
       return;
     }
 
-    const address = document.getElementById("withdraw-address").value.trim();
-    const amount = parseFloat(document.getElementById("withdraw-amount").value);
+    const addressEl = document.getElementById("withdraw-address");
+    const amountEl = document.getElementById("withdraw-amount");
+    const address = addressEl ? addressEl.value.trim() : "";
+    const amount = amountEl ? parseFloat(amountEl.value) : 0;
 
     if (address.length < 12) {
       showToast(dict.toast_invalid_addr, true);
@@ -684,7 +682,6 @@
       return;
     }
 
-    // Procesar retiro
     state.user.withdrawable_balance = +(state.user.withdrawable_balance - amount).toFixed(2);
     state.transactions.unshift({
       type: "withdraw",
@@ -694,18 +691,16 @@
       date: "Ahora"
     });
 
-    document.getElementById("withdraw-amount").value = "";
+    if (amountEl) amountEl.value = "";
     showToast(dict.toast_withdraw_sent, false);
     renderAll();
     navigateTo("wallet");
   }
 
-  // =========================================================================
-  // 8. UTILIDADES (TOAST, PORTAPAPELES, IDIOMAS)
-  // =========================================================================
   let toastTimer = null;
   function showToast(msg, isError = false) {
     const toast = document.getElementById("toast");
+    if (!toast) return;
     toast.textContent = msg;
     toast.classList.toggle("error", isError);
     toast.classList.add("show");
@@ -714,10 +709,26 @@
   }
 
   function copyToClipboard(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).catch(() => {});
+    const val = String(text || "");
+    if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(val).catch(() => fallbackCopy(val));
+    } else {
+      fallbackCopy(val);
     }
     showToast(I18N[state.lang].toast_copied);
+  }
+
+  function fallbackCopy(text) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (_) {}
   }
 
   function applyLanguage(lang) {
@@ -725,7 +736,7 @@
     state.lang = lang;
     const dict = I18N[lang];
 
-    document.getElementById("current-lang-label").textContent = lang.toUpperCase();
+    setText("current-lang-label", lang.toUpperCase());
     document.querySelectorAll(".lang-option").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.lang === lang);
     });
@@ -741,88 +752,84 @@
     });
   }
 
-  // =========================================================================
-  // 9. EVENT LISTENERS
-  // =========================================================================
+  function on(id, eventName, handler) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener(eventName, handler);
+  }
+
   function bindEvents() {
-    // Navegación inferior
-    document.getElementById("bottom-nav").addEventListener("click", e => {
+    on("bottom-nav", "click", e => {
       const btn = e.target.closest(".nav-item");
-      if (btn) navigateTo(btn.dataset.target);
+      if (btn && btn.dataset.target) navigateTo(btn.dataset.target);
     });
 
-    // Botón Atrás
-    document.getElementById("btn-back").addEventListener("click", () => {
-      navigateTo("wallet");
-    });
+    on("btn-back", "click", () => navigateTo("wallet"));
 
-    // Tarjeta Seguridad -> Ranking
     document.querySelectorAll("[data-nav]").forEach(el => {
-      el.addEventListener("click", () => navigateTo(el.dataset.nav));
+      el.addEventListener("click", () => {
+        if (el.dataset.nav) navigateTo(el.dataset.nav);
+      });
     });
 
-    // Selector de idioma
     const btnLang = document.getElementById("btn-lang");
     const langMenu = document.getElementById("lang-dropdown");
-    btnLang.addEventListener("click", e => {
-      e.stopPropagation();
-      langMenu.classList.toggle("hidden");
-    });
+    if (btnLang && langMenu) {
+      btnLang.addEventListener("click", e => {
+        e.stopPropagation();
+        langMenu.classList.toggle("hidden");
+      });
+      langMenu.addEventListener("click", e => {
+        const opt = e.target.closest(".lang-option");
+        if (!opt) return;
+        applyLanguage(opt.dataset.lang);
+        langMenu.classList.add("hidden");
+      });
+      document.addEventListener("click", () => langMenu.classList.add("hidden"));
+    }
 
-    langMenu.addEventListener("click", e => {
-      const opt = e.target.closest(".lang-option");
-      if (!opt) return;
-      applyLanguage(opt.dataset.lang);
-      langMenu.classList.add("hidden");
-    });
-
-    document.addEventListener("click", () => langMenu.classList.add("hidden"));
-
-    // Ocultar/Mostrar saldo
-    document.getElementById("btn-toggle-balance").addEventListener("click", () => {
+    on("btn-toggle-balance", "click", () => {
       state.hideBalances = !state.hideBalances;
       renderAll();
     });
 
-    // Copiar ID y Enlace de referido
-    document.getElementById("btn-copy-id").addEventListener("click", () => {
-      copyToClipboard(String(state.user.id));
-    });
+    on("btn-copy-id", "click", () => copyToClipboard(state.user.id));
 
-    const copyRef = () => copyToClipboard(document.getElementById("ref-link-input").value);
-    document.getElementById("btn-copy-ref-icon").addEventListener("click", copyRef);
-    document.getElementById("btn-copy-ref-main").addEventListener("click", copyRef);
+    const copyRef = () => {
+      const input = document.getElementById("ref-link-input");
+      copyToClipboard(input ? input.value : `https://t.me/${BOT_USERNAME}?start=ref_${state.user.id}`);
+    };
+    on("btn-copy-ref-icon", "click", copyRef);
+    on("btn-copy-ref-main", "click", copyRef);
 
-    // Operar (15 segundos)
-    document.getElementById("btn-start-trade").addEventListener("click", startTradingOperation);
+    on("btn-start-trade", "click", startTradingOperation);
 
-    document.getElementById("btn-finish-trade").addEventListener("click", () => {
+    on("btn-finish-trade", "click", () => {
       state.isTrading = false;
       navigateTo("home");
     });
 
-    document.getElementById("btn-close-trading").addEventListener("click", () => {
-      if (!document.getElementById("trade-result-banner").classList.contains("hidden")) {
+    on("btn-close-trading", "click", () => {
+      const banner = document.getElementById("trade-result-banner");
+      if (banner && !banner.classList.contains("hidden")) {
         state.isTrading = false;
         navigateTo("home");
       }
     });
 
-    // Billetera -> Depósito / Retiro
-    document.getElementById("btn-go-deposit").addEventListener("click", () => navigateTo("deposit"));
+    on("btn-go-deposit", "click", () => navigateTo("deposit"));
 
-    document.getElementById("btn-go-withdraw").addEventListener("click", () => {
-      // Validación inmediata al pulsar Retirar si no ha depositado
+    on("btn-go-withdraw", "click", () => {
       if (!state.user.has_deposited) {
         showToast("Retiro habilitado solo para usuarios con al menos 1 depósito", true);
-        if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("warning");
+        if (tg && tg.HapticFeedback) {
+          try { tg.HapticFeedback.notificationOccurred("warning"); } catch (_) {}
+        }
         return;
       }
       navigateTo("withdraw");
     });
 
-    // Tabs de red en Depósito
-    document.getElementById("deposit-networks").addEventListener("click", e => {
+    on("deposit-networks", "click", e => {
       const tab = e.target.closest(".net-tab");
       if (!tab) return;
       document.querySelectorAll("#deposit-networks .net-tab").forEach(t => t.classList.remove("active"));
@@ -831,12 +838,12 @@
       renderDepositQR();
     });
 
-    document.getElementById("btn-copy-deposit").addEventListener("click", () => {
-      copyToClipboard(document.getElementById("deposit-address-input").value);
+    on("btn-copy-deposit", "click", () => {
+      const inp = document.getElementById("deposit-address-input");
+      copyToClipboard(inp ? inp.value : "");
     });
 
-    // Tabs de red en Retiro
-    document.getElementById("withdraw-networks").addEventListener("click", e => {
+    on("withdraw-networks", "click", e => {
       const tab = e.target.closest(".net-tab");
       if (!tab) return;
       document.querySelectorAll("#withdraw-networks .net-tab").forEach(t => t.classList.remove("active"));
@@ -844,26 +851,35 @@
       state.selectedWithdrawNet = tab.dataset.net;
     });
 
-    document.getElementById("btn-paste-address").addEventListener("click", async () => {
+    on("btn-paste-address", "click", async () => {
       try {
-        const text = await navigator.clipboard.readText();
-        if (text) document.getElementById("withdraw-address").value = text;
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const text = await navigator.clipboard.readText();
+          const inp = document.getElementById("withdraw-address");
+          if (text && inp) inp.value = text;
+        }
       } catch (_) {}
     });
 
-    document.getElementById("btn-max-withdraw").addEventListener("click", () => {
-      document.getElementById("withdraw-amount").value = state.user.withdrawable_balance.toFixed(2);
+    on("btn-max-withdraw", "click", () => {
+      const inp = document.getElementById("withdraw-amount");
+      if (inp) inp.value = Number(state.user.withdrawable_balance).toFixed(2);
     });
 
-    document.getElementById("btn-submit-withdraw").addEventListener("click", handleWithdrawSubmit);
+    on("btn-submit-withdraw", "click", handleWithdrawSubmit);
   }
 
-  // Arranque inicial
-  document.addEventListener("DOMContentLoaded", () => {
+  function boot() {
     initTelegram();
     bindEvents();
     applyLanguage(state.lang);
     renderAll();
     syncUserWithBackend();
-  });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
 })();
