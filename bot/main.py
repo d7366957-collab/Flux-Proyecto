@@ -1,20 +1,24 @@
 import os
 import asyncio
 import logging
+from pathlib import Path
 from urllib.parse import quote
 from dotenv import load_dotenv
 
-from aiogram import Bot, Dispatcher, F
+from aiogram import Bot, Dispatcher
 from aiogram.filters import CommandStart
 from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
-load_dotenv()
+BASE_DIR = Path(__file__).resolve().parent.parent
+for env_candidate in (Path.cwd() / ".env", BASE_DIR / ".env", BASE_DIR / "backend" / ".env"):
+    if env_candidate.is_file():
+        load_dotenv(dotenv_path=env_candidate, override=False)
 
 logging.basicConfig(level=logging.INFO)
 
-BOT_TOKEN = os.getenv("BOT_TOKEN", "")
-WEBAPP_URL = os.getenv("WEBAPP_URL", "https://example.com/app")
-WELCOME_IMAGE_URL = os.getenv("WELCOME_IMAGE_URL", "")
+BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
+WEBAPP_URL = os.getenv("WEBAPP_URL", "https://fluxtradebot.duckdns.org/").strip()
+WELCOME_IMAGE_URL = os.getenv("WELCOME_IMAGE_URL", "https://fluxtradebot.duckdns.org/Bienvenida.jpg").strip()
 
 if not BOT_TOKEN:
     raise RuntimeError("BOT_TOKEN no está configurado en el entorno (.env)")
