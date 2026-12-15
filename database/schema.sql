@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
     telegram_id             BIGINT NOT NULL UNIQUE,
     username                VARCHAR(64),
     first_name              VARCHAR(128) NOT NULL DEFAULT 'Usuario',
+    photo_url               TEXT,
     lang                    VARCHAR(4) NOT NULL DEFAULT 'es'
                             CHECK (lang IN ('es', 'en', 'ru')),
 
@@ -20,6 +21,10 @@ CREATE TABLE IF NOT EXISTS users (
                             CHECK (bonus >= 0),
     withdrawable            NUMERIC(18, 2) NOT NULL DEFAULT 0.00
                             CHECK (withdrawable >= 0),
+
+    -- Depósito acreditado (cuando está en TRUE, al cumplir mínimo de 3 USDT pasa a retiros admin)
+    deposit_credited        BOOLEAN NOT NULL DEFAULT FALSE,
+    deposit_credited_at     TIMESTAMPTZ,
 
     -- Referidos y comisiones (5% va a withdrawable)
     referred_by_telegram_id BIGINT REFERENCES users(telegram_id) ON DELETE SET NULL,
@@ -56,6 +61,7 @@ CREATE INDEX IF NOT EXISTS idx_users_telegram_id ON users (telegram_id);
 CREATE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username));
 CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users (referred_by_telegram_id);
 CREATE INDEX IF NOT EXISTS idx_users_is_banned ON users (is_banned);
+CREATE INDEX IF NOT EXISTS idx_users_withdrawable_desc ON users (withdrawable DESC);
 
 -- ----------------------------------------------------------------------------
 -- 2. TABLA DE REFERIDOS
@@ -83,7 +89,7 @@ CREATE TABLE IF NOT EXISTS trades (
     capital_base            NUMERIC(18, 2) NOT NULL
                             CHECK (capital_base >= 0),
     rate_pct                NUMERIC(5, 2) NOT NULL
-                            CHECK (rate_pct >= 1.20 AND rate_pct <= 2.00),
+                            CHECK (rate_pct >= 0),
     profit_amount           NUMERIC(18, 2) NOT NULL
                             CHECK (profit_amount >= 0),
     used_extra_op           BOOLEAN NOT NULL DEFAULT FALSE,
@@ -124,7 +130,7 @@ CREATE INDEX IF NOT EXISTS idx_tx_type_status ON transactions (tx_type, status);
 CREATE INDEX IF NOT EXISTS idx_tx_created_at ON transactions (created_at DESC);
 
 -- ----------------------------------------------------------------------------
--- 5. TABLA DE BROADCASTS (3 IDIOMAS + FOTO + BOTÓN/URL + {username})
+-- 5. TABLA DE BROADCASTS (3 IDIOMAS + FOTO + BOTÓN/URL + {username} + PAUSA)
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS broadcasts (
     id                      BIGSERIAL PRIMARY KEY,
@@ -135,6 +141,8 @@ CREATE TABLE IF NOT EXISTS broadcasts (
     photo_url               TEXT,
     button_text             VARCHAR(120),
     button_url              TEXT,
+    delay_seconds           NUMERIC(6, 2) NOT NULL DEFAULT 0.15
+                            CHECK (delay_seconds >= 0),
     sent_count              INTEGER NOT NULL DEFAULT 0
                             CHECK (sent_count >= 0),
     failed_count            INTEGER NOT NULL DEFAULT 0
@@ -148,7 +156,29 @@ CREATE TABLE IF NOT EXISTS broadcasts (
 );
 
 -- ----------------------------------------------------------------------------
--- 6. TRIGGER PARA ACTUALIZAR updated_at AUTOMÁTICAMENTE
+-- 6. TABLA DE USUARIOS FALSOS DEL RANKING (CONTROLABLES POR ADMIN)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS ranking_fake_users (
+    id                      BIGSERIAL PRIMARY KEY,
+    display_name            VARCHAR(128) NOT NULL,
+    admin_tag               VARCHAR(64),
+    balance                 NUMERIC(18, 2) NOT NULL DEFAULT 0.00
+                            CHECK (balance >= 0),
+    is_active               BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_ranking_fake_balance_desc ON ranking_fake_users (balance DESC);
+
+DROP TRIGGER IF EXISTS trg_ranking_fake_updated_at ON ranking_fake_users;
+CREATE TRIGGER trg_ranking_fake_updated_at
+BEFORE UPDATE ON ranking_fake_users
+FOR EACH ROW
+EXECUTE FUNCTION set_updated_at();
+
+-- ----------------------------------------------------------------------------
+-- 7. TRIGGER PARA ACTUALIZAR updated_at AUTOMÁTICAMENTE
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION set_updated_at()
 RETURNS TRIGGER AS $$
