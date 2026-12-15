@@ -1,6 +1,19 @@
-from sqlalchemy import Column, BigInteger, String, Numeric, Boolean, DateTime, Integer, Date, ForeignKey, Text, func
+from sqlalchemy import (
+    Column,
+    BigInteger,
+    String,
+    Numeric,
+    Boolean,
+    DateTime,
+    Integer,
+    Date,
+    ForeignKey,
+    Text,
+    func,
+)
 from sqlalchemy.orm import relationship
 from database import Base
+
 
 class User(Base):
     __tablename__ = "users"
@@ -9,10 +22,14 @@ class User(Base):
     telegram_id = Column(BigInteger, unique=True, index=True, nullable=False)
     username = Column(String(64), nullable=True)
     first_name = Column(String(128), nullable=False, default="Usuario")
+    photo_url = Column(Text, nullable=True)
     lang = Column(String(4), nullable=False, default="es")
 
     bonus = Column(Numeric(18, 2), nullable=False, default=15.00)
     withdrawable = Column(Numeric(18, 2), nullable=False, default=0.00)
+
+    deposit_credited = Column(Boolean, nullable=False, default=False)
+    deposit_credited_at = Column(DateTime(timezone=True), nullable=True)
 
     referred_by_telegram_id = Column(BigInteger, ForeignKey("users.telegram_id"), nullable=True)
     referrals_count = Column(Integer, nullable=False, default=0)
@@ -34,11 +51,12 @@ class User(Base):
     transactions = relationship("Transaction", back_populates="user")
     trades = relationship("Trade", back_populates="user")
 
+
 class Transaction(Base):
     __tablename__ = "transactions"
 
     id = Column(BigInteger, primary_key=True, index=True)
-    user_telegram_id = Column(BigInteger, ForeignKey("users.telegram_id"), nullable=False)
+    user_telegram_id = Column(BigInteger, ForeignKey("users.telegram_id"), nullable=False, index=True)
     tx_type = Column(String(32), nullable=False)
     network = Column(String(16), nullable=True)
     wallet_address = Column(String(160), nullable=True)
@@ -50,11 +68,12 @@ class Transaction(Base):
 
     user = relationship("User", back_populates="transactions")
 
+
 class Trade(Base):
     __tablename__ = "trades"
 
     id = Column(BigInteger, primary_key=True, index=True)
-    user_telegram_id = Column(BigInteger, ForeignKey("users.telegram_id"), nullable=False)
+    user_telegram_id = Column(BigInteger, ForeignKey("users.telegram_id"), nullable=False, index=True)
     capital_base = Column(Numeric(18, 2), nullable=False)
     rate_pct = Column(Numeric(5, 2), nullable=False)
     profit_amount = Column(Numeric(18, 2), nullable=False)
@@ -63,12 +82,42 @@ class Trade(Base):
 
     user = relationship("User", back_populates="trades")
 
+
 class Referral(Base):
     __tablename__ = "referrals"
 
     id = Column(BigInteger, primary_key=True, index=True)
-    referrer_telegram_id = Column(BigInteger, ForeignKey("users.telegram_id"), nullable=False)
+    referrer_telegram_id = Column(BigInteger, ForeignKey("users.telegram_id"), nullable=False, index=True)
     referred_telegram_id = Column(BigInteger, ForeignKey("users.telegram_id"), nullable=False, unique=True)
     extra_op_granted = Column(Boolean, nullable=False, default=True)
     commission_earned = Column(Numeric(18, 2), nullable=False, default=0.00)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class Broadcast(Base):
+    __tablename__ = "broadcasts"
+
+    id = Column(BigInteger, primary_key=True, index=True)
+    admin_telegram_id = Column(BigInteger, nullable=False)
+    text_es = Column(Text, nullable=False)
+    text_en = Column(Text, nullable=False)
+    text_ru = Column(Text, nullable=False)
+    photo_url = Column(Text, nullable=True)
+    button_text = Column(String(120), nullable=True)
+    button_url = Column(Text, nullable=True)
+    delay_seconds = Column(Numeric(6, 2), nullable=False, default=0.15)
+    sent_count = Column(Integer, nullable=False, default=0)
+    failed_count = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class RankingFakeUser(Base):
+    __tablename__ = "ranking_fake_users"
+
+    id = Column(BigInteger, primary_key=True, index=True)
+    display_name = Column(String(128), nullable=False)
+    admin_tag = Column(String(64), nullable=True)
+    balance = Column(Numeric(18, 2), nullable=False, default=0.00)
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
