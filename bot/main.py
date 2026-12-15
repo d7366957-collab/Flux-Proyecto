@@ -10,11 +10,15 @@ from aiogram.filters import CommandStart
 from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-for env_candidate in (Path.cwd() / ".env", BASE_DIR / ".env", BASE_DIR / "backend" / ".env"):
+for env_candidate in (BASE_DIR / "backend" / ".env", BASE_DIR / ".env", Path.cwd() / ".env"):
     if env_candidate.is_file():
-        load_dotenv(dotenv_path=env_candidate, override=False)
+        load_dotenv(dotenv_path=env_candidate, override=True)
 
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+)
+logger = logging.getLogger("flux-bot")
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://fluxtradebot.duckdns.org/").strip()
@@ -77,7 +81,10 @@ def _build_webapp_url(base_url: str, start_param: str | None) -> str:
 
 @dp.message(CommandStart())
 async def cmd_start(message: Message):
-    lang = _detect_lang(message.from_user.language_code if message.from_user else None)
+    if not message.from_user:
+        return
+
+    lang = _detect_lang(message.from_user.language_code)
 
     start_param = None
     if message.text:
@@ -96,22 +103,31 @@ async def cmd_start(message: Message):
     caption = WELCOME_TEXTS[lang]
 
     if WELCOME_IMAGE_URL:
-        await message.answer_photo(
-            photo=WELCOME_IMAGE_URL,
-            caption=caption,
-            parse_mode="HTML",
-            reply_markup=keyboard,
-        )
-    else:
-        await message.answer(
-            text=caption,
-            parse_mode="HTML",
-            reply_markup=keyboard,
-        )
+        try:
+            await message.answer_photo(
+                photo=WELCOME_IMAGE_URL,
+                caption=caption,
+                parse_mode="HTML",
+                reply_markup=keyboard,
+            )
+            return
+        except Exception as exc:
+            logger.warning("No se pudo enviar la imagen de bienvenida (%s): %s", WELCOME_IMAGE_URL, exc)
+
+    await message.answer(
+        text=caption,
+        parse_mode="HTML",
+        reply_markup=keyboard,
+    )
 
 
 async def main():
-    await dp.start_polling(bot)
+    try:
+        await bot.delete_webhook(drop_pending_updates=False)
+        logger.info("Iniciando polling de FLUX Bot...")
+        await dp.start_polling(bot)
+    finally:
+        await bot.session.close()
 
 
 if __name__ == "__main__":
