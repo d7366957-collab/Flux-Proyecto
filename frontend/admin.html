@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FLUX Admin — Panel Operativo</title>
+  <style>
+    body {
+      background: #0b0f17;
+      color: #e6edf3;
+      font-family: monospace, sans-serif;
+      margin: 0;
+      padding: 12px;
+      font-size: 14px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; display: grid; gap: 12px; }
+    .box {
+      background: #131a26;
+      border: 1px solid #263248;
+      padding: 12px;
+      border-radius: 6px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+    h2 { margin: 0 0 8px 0; font-size: 15px; color: #58a6ff; }
+    label { display: block; font-size: 12px; color: #9fb0c7; margin-top: 6px; margin-bottom: 3px; }
+    input, select, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      background: #0b0f17;
+      color: #e6edf3;
+      border: 1px solid #303f5c;
+      padding: 7px 9px;
+      border-radius: 4px;
+      font-family: inherit;
+    }
+    textarea { min-height: 70px; resize: vertical; }
+    button {
+      background: #238636;
+      color: #fff;
+      border: 0;
+      padding: 7px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button.secondary { background: #1f6feb; }
+    button.warn { background: #9e6a03; }
+    button.danger { background: #da3633; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+    th, td { border: 1px solid #263248; padding: 6px 8px; text-align: left; }
+    th { background: #0d131d; color: #9fb0c7; }
+    .log {
+      background: #090d14;
+      border: 1px solid #263248;
+      padding: 8px;
+      border-radius: 4px;
+      white-space: pre-wrap;
+      max-height: 160px;
+      overflow-y: auto;
+      font-size: 12px;
+      color: #7ee787;
+    }
+    .stat { font-size: 16px; font-weight: bold; color: #7ee787; }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- CABECERA Y TOTAL DE USUARIOS -->
+    <div class="box">
+      <div class="row" style="justify-content: space-between; margin-top: 0;">
+        <div>
+          <span class="stat">TOTAL USUARIOS: <span id="totalUsers">0</span></span>
+          <span style="margin-left: 14px; color: #9fb0c7;">Activos: <strong id="activeUsers">0</strong> | Baneados: <strong id="bannedUsers">0</strong></span>
+        </div>
+        <div class="row" style="margin-top: 0;">
+          <input id="adminSecret" type="password" placeholder="Clave ADMIN" style="width: 170px;" />
+          <button class="secondary" onclick="saveSecret()">Guardar clave</button>
+          <button class="secondary" onclick="refreshAll()">Refrescar todo</button>
+        </div>
+      </div>
+      <div id="consoleLog" class="log" style="margin-top: 10px;">[LOG] Panel Admin listo.</div>
+    </div>
+
+    <div class="grid-2">
+      <!-- BUSCADOR POR @, BANEO Y ACREDITAR DEPÓSITO -->
+      <div class="box">
+        <h2>1. Buscar por @ / Banear / Acreditar Depósito</h2>
+        <label for="searchAt">Buscar usuario por @username</label>
+        <div class="row" style="margin-top: 0;">
+          <input id="searchAt" type="text" placeholder="@nombre_usuario" />
+          <button class="secondary" onclick="findUserByAt()">Buscar</button>
+        </div>
+
+        <div id="foundUserBox" class="box" style="margin-top: 10px; background: #0d131d;">
+          <div>Sin usuario cargado.</div>
+        </div>
+      </div>
+
+      <!-- SALDO INDIVIDUAL Y SALDO MASIVO -->
+      <div class="box">
+        <h2>2. Saldo Retirable (Individual y Masivo)</h2>
+
+        <label for="singleUserAt">Usuario (@username o ID)</label>
+        <input id="singleUserAt" type="text" placeholder="@usuario o 123456789" />
+
+        <label for="singleAmount">Monto a agregar al saldo retirable (USDT)</label>
+        <div class="row" style="margin-top: 0;">
+          <input id="singleAmount" type="number" step="0.01" placeholder="10.00" />
+          <button onclick="addSingleBalance()">Agregar a usuario</button>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid #263248; margin: 12px 0;" />
+
+        <label for="massAmount">Saldo masivo: cantidad fija para TODOS los usuarios (USDT)</label>
+        <div class="row" style="margin-top: 0;">
+          <input id="massAmount" type="number" step="0.01" placeholder="5.00" />
+          <button class="warn" onclick="addMassBalance()">Aplicar a todos</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RETIROS PENDIENTES -->
+    <div class="box">
+      <h2>3. Solicitudes de Retiro (pasan aquí al cumplir mínimo de 3 y depósito acreditado)</h2>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Usuario (@)</th>
+              <th>Monto</th>
+              <th>Wallet / Red</th>
+              <th>Depósito OK</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="withdrawalsTable">
+            <tr><td colspan="7" style="color: #9fb0c7;">Sin datos cargados.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BROADCAST EN 3 IDIOMAS + {username} + IMAGEN + BOTÓN + PAUSA POR SEGUNDO -->
+    <div class="box">
+      <h2>4. Broadcast Multilingüe (ES / EN / RU) con {username}, Imagen, Botón y Pausa</h2>
+      <p style="margin: 0 0 8px 0; color: #9fb0c7; font-size: 12px;">
+        Cada usuario recibe el mensaje en su idioma configurado en el bot. Usa <code>{username}</code> para mencionar al usuario.
+      </p>
+
+      <div class="grid-3">
+        <div>
+          <label for="msgEs">Mensaje Español (ES)</label>
+          <textarea id="msgEs" placeholder="Hola {username}, tienes novedades en FLUX..."></textarea>
+        </div>
+        <div>
+          <label for="msgEn">Message English (EN)</label>
+          <textarea id="msgEn" placeholder="Hello {username}, new update in FLUX..."></textarea>
+        </div>
+        <div>
+          <label for="msgRu">Сообщение Русский (RU)</label>
+          <textarea id="msgRu" placeholder="Привет {username}, обновление в FLUX..."></textarea>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-top: 6px;">
+        <div>
+          <label for="bcImgUrl">URL de imagen (opcional)</label>
+          <input id="bcImgUrl" type="url" placeholder="https://fluxtradebot.duckdns.org/Bienvenida.jpg" />
+        </div>
+        <div>
+          <label for="bcBtnText">Texto del botón (opcional)</label>
+          <input id="bcBtnText" type="text" placeholder="Abrir FLUX" />
+        </div>
+        <div>
+          <label for="bcBtnUrl">URL del botón (opcional)</label>
+          <input id="bcBtnUrl" type="url" placeholder="https://fluxtradebot.duckdns.org/" />
+        </div>
+      </div>
+
+      <div class="row" style="margin-top: 10px;">
+        <div style="width: 240px;">
+          <label for="bcDelaySec" style="margin-top: 0;">Pausa entre envíos (segundos / anti-spam)</label>
+          <input id="bcDelaySec" type="number" step="0.05" min="0.05" value="0.15" />
+        </div>
+        <div style="align-self: flex-end;">
+          <button onclick="sendMultilangBroadcast()">Enviar Broadcast (ES/EN/RU)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- USUARIOS FALSOS EN EL RANKING -->
+    <div class="box">
+      <h2>5. Usuarios Falsos en el Ranking (Controlables + Acreditar Saldo)</h2>
+      <div class="grid-3">
+        <div>
+          <label for="fakeUsername">Alias / @usuario falso en ranking</label>
+          <input id="fakeUsername" type="text" placeholder="@whale_pro" />
+        </div>
+        <div>
+          <label for="fakeBalance">Saldo inicial / a acreditar (USDT)</label>
+          <input id="fakeBalance" type="number" step="0.01" placeholder="250.00" />
+        </div>
+        <div style="align-self: flex-end;">
+          <button class="secondary" onclick="createOrCreditFakeUser()">Guardar / Acreditar en Ranking</button>
+        </div>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Usuario Ranking (@)</th>
+              <th>Saldo Ranking (USDT)</th>
+              <th>Acreditar más saldo</th>
+              <th>Eliminar</th>
+            </tr>
+          </thead>
+          <tbody id="fakeRankingTable">
+            <tr><td colspan="5" style="color: #9fb0c7;">Sin usuarios falsos cargados.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const API = "/api/admin";
+
+    function logMsg(text) {
+      const el = document.getElementById("consoleLog");
+      const time = new Date().toLocaleTimeString();
+      el.textContent = `[${time}] ${text}\n` + el.textContent;
+    }
+
+    function getSecret() {
+      return localStorage.getItem("flux_admin_secret") || document.getElementById("adminSecret").value.trim();
+    }
+
+    function saveSecret() {
+      const v = document.getElementById("adminSecret").value.trim();
+      localStorage.setItem("flux_admin_secret", v);
+      logMsg("Clave de administrador guardada.");
+    }
+
+    async function req(path, method = "GET", body = null) {
+      const secret = getSecret();
+      const opts = {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          ...(secret ? { "X-Admin-Secret": secret } : {}),
+        },
+      };
+      if (body !== null) opts.body = JSON.stringify(body);
+      const r = await fetch(`${API}${path}`, opts);
+      if (!r.ok) {
+        const errText = await r.text();
+        throw new Error(`HTTP ${r.status} - ${errText || r.statusText}`);
+      }
+      return r.json();
+    }
+
+    async function refreshAll() {
+      try {
+        const stats = await req("/stats");
+        document.getElementById("totalUsers").textContent = stats.total_users ?? 0;
+        document.getElementById("activeUsers").textContent = stats.active_users ?? 0;
+        document.getElementById("bannedUsers").textContent = stats.banned_users ?? 0;
+        logMsg("Estadísticas de usuarios actualizadas.");
+      } catch (e) {
+        logMsg(`Stats pendiente de API: ${e.message}`);
+      }
+
+      try {
+        const w = await req("/withdrawals");
+        renderWithdrawals(Array.isArray(w) ? w : (w.items || []));
+      } catch (e) {
+        logMsg(`Retiros pendiente de API: ${e.message}`);
+      }
+
+      try {
+        const f = await req("/ranking/fake-users");
+        renderFakeRanking(Array.isArray(f) ? f : (f.items || []));
+      } catch (e) {
+        logMsg(`Ranking falso pendiente de API: ${e.message}`);
+      }
+    }
+
+    function normalizeAt(val) {
+      return (val || "").trim().replace(/^@+/, "");
+    }
+
+    async function findUserByAt() {
+      const clean = normalizeAt(document.getElementById("searchAt").value);
+      if (!clean) return logMsg("Escribe un @username para buscar.");
+      try {
+        const u = await req(`/users/by-username?username=${encodeURIComponent(clean)}`);
+        renderFoundUser(u);
+        logMsg(`Usuario encontrado: @${u.username || clean}`);
+      } catch (e) {
+        logMsg(`Error buscando @${clean}: ${e.message}`);
+      }
+    }
+
+    function renderFoundUser(u) {
+      const uname = u.username || "sin_username";
+      const isBanned = Boolean(u.is_banned);
+      const depOk = Boolean(u.deposit_credited);
+      document.getElementById("foundUserBox").innerHTML = `
+        <div><strong>@${uname}</strong> | ID: <code>${u.telegram_id ?? u.id}</code> | Idioma: <strong>${(u.lang || "es").toUpperCase()}</strong></div>
+        <div style="margin-top: 4px;">Saldo retirable: <strong>${u.withdrawable_balance ?? 0} USDT</strong> | Depósito acreditado: <strong>${depOk ? "SÍ" : "NO"}</strong> | Estado: <strong>${isBanned ? "BANEADO" : "ACTIVO"}</strong></div>
+        <div class="row">
+          <button class="${isBanned ? "" : "danger"}" onclick="setBan('${u.telegram_id ?? u.id}', ${!isBanned})">
+            ${isBanned ? "Desbanear" : "Banear usuario"}
+          </button>
+          <button class="secondary" onclick="creditDeposit('${u.telegram_id ?? u.id}', ${!depOk})">
+            ${depOk ? "Quitar depósito acreditado" : "Acreditar depósito"}
+          </button>
+        </div>
+      `;
+    }
+
+    async function setBan(userId, banned) {
+      try {
+        await req(`/users/${encodeURIComponent(userId)}/ban`, "POST", { banned });
+        logMsg(`Usuario ${userId} -> ${banned ? "BANEADO" : "DESBANEADO"}.`);
+        findUserByAt();
+        refreshAll();
+      } catch (e) {
+        logMsg(`Error en baneo: ${e.message}`);
+      }
+    }
+
+    async function creditDeposit(userId, credited) {
+      try {
+        await req(`/users/${encodeURIComponent(userId)}/deposit-credit`, "POST", { credited });
+        logMsg(`Depósito ${credited ? "ACREDITADO" : "REMOVIDO"} para usuario ${userId}.`);
+        findUserByAt();
+      } catch (e) {
+        logMsg(`Error acreditando depósito: ${e.message}`);
+      }
+    }
+
+    async function addSingleBalance() {
+      const user = document.getElementById("singleUserAt").value.trim();
+      const amount = parseFloat(document.getElementById("singleAmount").value);
+      if (!user || isNaN(amount) || amount <= 0) {
+        return logMsg("Indica usuario y monto mayor a 0.");
+      }
+      try {
+        await req("/balance/add-user", "POST", { user, amount });
+        logMsg(`Agregados ${amount} USDT de saldo retirable a ${user}.`);
+      } catch (e) {
+        logMsg(`Error agregando saldo individual: ${e.message}`);
+      }
+    }
+
+    async function addMassBalance() {
+      const amount = parseFloat(document.getElementById("massAmount").value);
+      if (isNaN(amount) || amount <= 0) {
+        return logMsg("Indica una cantidad fija válida para el saldo masivo.");
+      }
+      try {
+        const res = await req("/balance/add-mass", "POST", { amount });
+        logMsg(`Saldo masivo aplicado: +${amount} USDT a todos los usuarios. (${res.affected ?? ""})`);
+      } catch (e) {
+        logMsg(`Error en saldo masivo: ${e.message}`);
+      }
+    }
+
+    function renderWithdrawals(items) {
+      const tbody = document.getElementById("withdrawalsTable");
+      if (!items.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="color: #9fb0c7;">No hay retiros pendientes.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = items.map(item => `
+        <tr>
+          <td>${item.id}</td>
+          <td>@${item.username || item.telegram_id}</td>
+          <td>${item.amount} USDT</td>
+          <td>${item.wallet || "-"}</td>
+          <td>${item.deposit_credited ? "SÍ" : "NO"}</td>
+          <td>${item.status}</td>
+          <td>
+            <button onclick="decideWithdrawal('${item.id}', 'approve')">Aprobar</button>
+            <button class="danger" onclick="decideWithdrawal('${item.id}', 'reject')">Rechazar</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function decideWithdrawal(id, action) {
+      try {
+        await req(`/withdrawals/${encodeURIComponent(id)}/${action}`, "POST");
+        logMsg(`Retiro ${id} -> ${action}.`);
+        refreshAll();
+      } catch (e) {
+        logMsg(`Error en retiro ${id}: ${e.message}`);
+      }
+    }
+
+    async function sendMultilangBroadcast() {
+      const payload = {
+        messages: {
+          es: document.getElementById("msgEs").value.trim(),
+          en: document.getElementById("msgEn").value.trim(),
+          ru: document.getElementById("msgRu").value.trim(),
+        },
+        image_url: document.getElementById("bcImgUrl").value.trim() || null,
+        button_text: document.getElementById("bcBtnText").value.trim() || null,
+        button_url: document.getElementById("bcBtnUrl").value.trim() || null,
+        delay_seconds: parseFloat(document.getElementById("bcDelaySec").value) || 0.15,
+      };
+      if (!payload.messages.es && !payload.messages.en && !payload.messages.ru) {
+        return logMsg("Escribe al menos un mensaje (ES, EN o RU) para el broadcast.");
+      }
+      try {
+        const res = await req("/broadcast/multilang", "POST", payload);
+        logMsg(`Broadcast enviado. Enviados: ${res.sent ?? "OK"} | Pausa: ${payload.delay_seconds}s.`);
+      } catch (e) {
+        logMsg(`Error enviando broadcast: ${e.message}`);
+      }
+    }
+
+    async function createOrCreditFakeUser() {
+      const username = normalizeAt(document.getElementById("fakeUsername").value);
+      const balance = parseFloat(document.getElementById("fakeBalance").value);
+      if (!username || isNaN(balance)) {
+        return logMsg("Indica @usuario falso y saldo en USDT.");
+      }
+      try {
+        await req("/ranking/fake-users", "POST", { username, balance });
+        logMsg(`Ranking falso actualizado: @${username} con ${balance} USDT.`);
+        refreshAll();
+      } catch (e) {
+        logMsg(`Error en ranking falso: ${e.message}`);
+      }
+    }
+
+    function renderFakeRanking(items) {
+      const tbody = document.getElementById("fakeRankingTable");
+      if (!items.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color: #9fb0c7;">No hay usuarios falsos en el ranking.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = items.map(u => `
+        <tr>
+          <td>${u.id}</td>
+          <td>@${u.username}</td>
+          <td id="fake-bal-${u.id}">${u.balance} USDT</td>
+          <td>
+            <input id="fake-add-${u.id}" type="number" step="0.01" placeholder="+USDT" style="width: 90px; display: inline-block;" />
+            <button onclick="addFakeUserBalance('${u.id}')">+ Saldo</button>
+          </td>
+          <td>
+            <button class="danger" onclick="deleteFakeUser('${u.id}')">Borrar</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function addFakeUserBalance(id) {
+      const addVal = parseFloat(document.getElementById(`fake-add-${id}`).value);
+      if (isNaN(addVal) || addVal === 0) return logMsg("Ingresa un monto válido para acreditar al usuario falso.");
+      try {
+        await req(`/ranking/fake-users/${encodeURIComponent(id)}/credit`, "POST", { amount: addVal });
+        logMsg(`Acreditados ${addVal} USDT al usuario falso ID ${id}.`);
+        refreshAll();
+      } catch (e) {
+        logMsg(`Error acreditando saldo falso: ${e.message}`);
+      }
+    }
+
+    async function deleteFakeUser(id) {
+      try {
+        await req(`/ranking/fake-users/${encodeURIComponent(id)}`, "DELETE");
+        logMsg(`Usuario falso ID ${id} eliminado del ranking.`);
+        refreshAll();
+      } catch (e) {
+        logMsg(`Error eliminando usuario falso: ${e.message}`);
+      }
+    }
+
+    document.getElementById("adminSecret").value = localStorage.getItem("flux_admin_secret") || "";
+    refreshAll();
+  </script>
+</body>
+</html>
