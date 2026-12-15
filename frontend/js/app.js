@@ -1,13 +1,15 @@
 (function () {
   "use strict";
 
-  var BOT_USERNAME = "FluxTradeBot";
+  var BOT_USERNAME = "flux_ia_bot";
+  var SUPPORT_USERNAME = "Flux_Supportt";
+  var API_BASE = "/api";
 
   var WALLETS = {
-    TRC20: { address: "TX8hQ7F3eK2m9a1V4p6Z8tQ3sN7c9Fm9K3zL", color: "#FF3B5C", label: "T" },
-    BEP20: { address: "0x71C7656EC7ab88b098defB751B7401B5f6d8976F", color: "#F3BA2F", label: "B" },
-    TON:   { address: "UQBx79x9823kLmPq92sA01vN84jKlMnOpQrStUvWxYz12Ab", color: "#0098EA", label: "V" },
-    ERC20: { address: "0x71C7656EC7ab88b098defB751B7401B5f6d8976F", color: "#8C9EFF", label: "E" }
+    BEP20: { address: "0xA426B5f7970135D9651B4523a70c9871F2c03E7b", color: "#F3BA2F", label: "B" },
+    TRC20: { address: "TWbhSCsVSQ2Nihoc2jzzheM9Exv8y11LXF", color: "#FF3B5C", label: "T" },
+    ERC20: { address: "0xA426B5f7970135D9651B4523a70c9871F2c03E7b", color: "#8C9EFF", label: "E" },
+    TON:   { address: "UQA1jdxwaZ9m8yibRDs_iv5dzUIkRUr_LQvw_oU9cUhF1KTE", color: "#0098EA", label: "V" }
   };
 
   var I18N = {
@@ -66,7 +68,7 @@
       min_withdraw_title: "Mínimo 3 USDT",
       min_withdraw_desc: "Los retiros por debajo de este monto no serán procesados.",
       withdraw_usdt_btn: "Retirar USDT",
-      withdraw_footnote: "⚡ Retiros automáticos: procesados de forma instantánea sin validación manual de administrador.",
+      withdraw_footnote: "⚡ Retiros: al cumplir el mínimo y depósito acreditado, la solicitud pasa a revisión del administrador.",
       analyzing_market: "Analizando mercado...",
       analyzing_sub: "Nuestro algoritmo está evaluando las mejores oportunidades para ti.",
       tstep_1: "Conectando con los exchanges",
@@ -86,17 +88,19 @@
       nav_wallet: "Billetera",
       copied: "Copiado al portapapeles",
       no_ops: "No tienes operaciones disponibles hoy.",
-      no_deposit: "Retiro habilitado solo para usuarios con al menos 1 depósito",
+      no_deposit: "Tu depósito aún no ha sido acreditado para retirar.",
       min_withdraw_err: "Mínimo de retiro 3 USDT",
       insufficient_err: "Saldo retirable insuficiente",
       invalid_addr_err: "Ingresa una dirección de billetera válida",
-      withdraw_ok: "Retiro automático enviado a la red",
+      withdraw_ok: "Solicitud de retiro enviada al panel admin",
       tx_bonus_title: "Bono recibido",
       tx_bonus_sub: "Promoción bienvenida",
       tx_profit_title: "Ganancia de trading",
       tx_profit_sub: "Copy Trading",
+      tx_ref_title: "Comisión de referido (5%)",
+      tx_ref_sub: "Red de referidos",
       tx_withdraw_title: "Retiro USDT",
-      tx_withdraw_sub: "Automático",
+      tx_withdraw_sub: "Solicitud de retiro",
       date_today: "Hoy",
       date_now: "Ahora",
       share_msg: "Únete a FLUX y obtén 15 USDT de bono de bienvenida para operar: ",
@@ -157,7 +161,7 @@
       min_withdraw_title: "Minimum 3 USDT",
       min_withdraw_desc: "Withdrawals below this amount will not be processed.",
       withdraw_usdt_btn: "Withdraw USDT",
-      withdraw_footnote: "⚡ Automatic withdrawals: processed instantly with no manual admin approval.",
+      withdraw_footnote: "⚡ Withdrawals: once minimum and credited deposit are met, requests go to admin review.",
       analyzing_market: "Analyzing market...",
       analyzing_sub: "Our algorithm is evaluating the best opportunities for you.",
       tstep_1: "Connecting to exchanges",
@@ -177,17 +181,19 @@
       nav_wallet: "Wallet",
       copied: "Copied to clipboard",
       no_ops: "No operations available today.",
-      no_deposit: "Withdrawals are enabled only for users with at least 1 deposit",
+      no_deposit: "Your deposit has not been credited yet for withdrawals.",
       min_withdraw_err: "Minimum withdrawal is 3 USDT",
       insufficient_err: "Insufficient withdrawable balance",
       invalid_addr_err: "Enter a valid wallet address",
-      withdraw_ok: "Automatic withdrawal sent to network",
+      withdraw_ok: "Withdrawal request sent to admin panel",
       tx_bonus_title: "Bonus received",
       tx_bonus_sub: "Welcome promotion",
       tx_profit_title: "Trading profit",
       tx_profit_sub: "Copy Trading",
+      tx_ref_title: "Referral commission (5%)",
+      tx_ref_sub: "Referral network",
       tx_withdraw_title: "USDT Withdrawal",
-      tx_withdraw_sub: "Automatic",
+      tx_withdraw_sub: "Withdrawal request",
       date_today: "Today",
       date_now: "Just now",
       share_msg: "Join FLUX and get a 15 USDT welcome bonus to start trading: ",
@@ -237,7 +243,7 @@
       deposit_addr_label: "Адрес пополнения",
       min_deposit_title: "Минимум 7 USDT",
       min_deposit_desc: "Депозиты ниже этой суммы не зачисляются.",
-      deposit_footnote: "⚡ Автоматическое пополнение: после отправки транзакции средства надежно зачислятся на баланс.",
+      deposit_footnote: "⚡ Пополнение: после подтверждения депозита заявка на вывод при минимуме идет админу.",
       withdraw_title: "Вывести USDT",
       withdraw_subtitle: "Отправьте средства на ваш кошелек",
       available_withdrawable: "Доступно для вывода",
@@ -248,7 +254,7 @@
       min_withdraw_title: "Минимум 3 USDT",
       min_withdraw_desc: "Заявки ниже этой суммы не обрабатываются.",
       withdraw_usdt_btn: "Вывести USDT",
-      withdraw_footnote: "⚡ Автоматический вывод: обрабатывается мгновенно без ручной проверки администратором.",
+      withdraw_footnote: "⚡ Вывод: при достижении минимума и зачисленном депозите заявка уходит в админ-панель.",
       analyzing_market: "Анализ рынка...",
       analyzing_sub: "Наш алгоритм оценивает лучшие возможности для вас.",
       tstep_1: "Подключение к биржам",
@@ -268,17 +274,19 @@
       nav_wallet: "Кошелек",
       copied: "Скопировано в буфер обмена",
       no_ops: "На сегодня нет доступных операций.",
-      no_deposit: "Вывод средств доступен только пользователям хотя бы с 1 депозитом",
+      no_deposit: "Депозит еще не зачислен для вывода средств.",
       min_withdraw_err: "Минимальная сумма вывода — 3 USDT",
       insufficient_err: "Недостаточно средств на балансе",
       invalid_addr_err: "Введите корректный адрес кошелька",
-      withdraw_ok: "Автоматический вывод отправлен",
+      withdraw_ok: "Заявка на вывод отправлена в админ-панель",
       tx_bonus_title: "Получен бонус",
       tx_bonus_sub: "Приветственный бонус",
       tx_profit_title: "Прибыль от торговли",
       tx_profit_sub: "Copy Trading",
+      tx_ref_title: "Реферальная комиссия (5%)",
+      tx_ref_sub: "Реферальная сеть",
       tx_withdraw_title: "Вывод USDT",
-      tx_withdraw_sub: "Автоматически",
+      tx_withdraw_sub: "Заявка на вывод",
       date_today: "Сегодня",
       date_now: "Только что",
       share_msg: "Присоединяйся к FLUX и получи бонус 15 USDT для торговли: ",
@@ -290,18 +298,21 @@
     lang: "es",
     hide: false,
     view: "home",
-    depNet: "TRC20",
+    depNet: "BEP20",
     withNet: "TRC20",
     trading: false,
     user: {
       id: 78394215,
       name: "Carlos",
+      username: "",
+      photoUrl: "",
       bonus: 15.00,
       withdrawable: 0.00,
       ops: 1,
       referrals: 0,
       refEarnings: 0.00,
-      hasDeposited: false
+      hasDeposited: false,
+      referrerId: null
     },
     txs: [
       { kind: "bonus", amount: 15.00, dateKind: "today" }
@@ -367,6 +378,17 @@
     showToast(I18N[state.lang].copied, false);
   }
 
+  function openSupport() {
+    var url = "https://t.me/" + SUPPORT_USERNAME;
+    if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openTelegramLink) {
+      try {
+        window.Telegram.WebApp.openTelegramLink(url);
+        return;
+      } catch (e) {}
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+
   function shareOnTelegram() {
     var dict = I18N[state.lang];
     var link = "https://t.me/" + BOT_USERNAME + "?start=ref_" + state.user.id;
@@ -384,6 +406,80 @@
   function fmt(n) {
     if (state.hide) return "••••••";
     return "$ " + Number(n || 0).toFixed(2);
+  }
+
+  function extractStartRef() {
+    try {
+      var tgParam = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe
+        ? window.Telegram.WebApp.initDataUnsafe.start_param
+        : null;
+      var qParam = new URLSearchParams(window.location.search).get("startapp") || new URLSearchParams(window.location.search).get("start");
+      var raw = String(tgParam || qParam || "").trim();
+      if (!raw) return null;
+      if (raw.indexOf("ref_") === 0) raw = raw.slice(4);
+      var num = parseInt(raw, 10);
+      return !isNaN(num) && num > 0 ? num : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function applyBackendUser(data) {
+    if (!data || typeof data !== "object") return;
+    if (data.telegram_id || data.id) state.user.id = data.telegram_id || data.id;
+    if (data.name || data.first_name) state.user.name = data.name || data.first_name;
+    if (typeof data.username === "string") state.user.username = data.username;
+    if (typeof data.photo_url === "string" && data.photo_url) state.user.photoUrl = data.photo_url;
+    if (data.bonus !== undefined) state.user.bonus = Number(data.bonus) || 0;
+    if (data.withdrawable_balance !== undefined) state.user.withdrawable = Number(data.withdrawable_balance) || 0;
+    else if (data.withdrawable !== undefined) state.user.withdrawable = Number(data.withdrawable) || 0;
+    if (data.ops !== undefined) state.user.ops = Number(data.ops) || 0;
+    else if (data.available_ops !== undefined) state.user.ops = Number(data.available_ops) || 0;
+    if (data.referrals !== undefined) state.user.referrals = Number(data.referrals) || 0;
+    else if (data.referrals_count !== undefined) state.user.referrals = Number(data.referrals_count) || 0;
+    if (data.ref_earnings !== undefined) state.user.refEarnings = Number(data.ref_earnings) || 0;
+    else if (data.refEarnings !== undefined) state.user.refEarnings = Number(data.refEarnings) || 0;
+    if (data.deposit_credited !== undefined) state.user.hasDeposited = Boolean(data.deposit_credited);
+    else if (data.has_deposited !== undefined) state.user.hasDeposited = Boolean(data.has_deposited);
+    if (Array.isArray(data.txs)) state.txs = data.txs;
+    if (Array.isArray(data.leaders)) state.leaders = data.leaders;
+  }
+
+  function syncWithBackend() {
+    var initData = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || "";
+    var payload = {
+      telegram_id: state.user.id,
+      name: state.user.name,
+      username: state.user.username,
+      photo_url: state.user.photoUrl,
+      lang: state.lang,
+      referrer_id: state.user.referrerId,
+      init_data: initData
+    };
+
+    fetch(API_BASE + "/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data) return;
+        applyBackendUser(data.user || data);
+        if (Array.isArray(data.ranking)) state.leaders = data.ranking;
+        if (Array.isArray(data.transactions)) state.txs = data.transactions;
+        renderAll();
+      })
+      .catch(function () {});
+  }
+
+  function renderUserPhoto() {
+    var img = byId("user-avatar") || byId("user-photo") || byId("profile-avatar");
+    if (!img) return;
+    if (state.user.photoUrl) {
+      img.src = state.user.photoUrl;
+      img.style.display = "";
+    }
   }
 
   function openView(name) {
@@ -466,7 +562,7 @@
     var box = byId("deposit-qr-svg");
     if (!box) return;
 
-    var w = WALLETS[state.depNet] || WALLETS.TRC20;
+    var w = WALLETS[state.depNet] || WALLETS.BEP20;
     setText("deposit-net-label", state.depNet);
     var inp = byId("deposit-address-input");
     if (inp) inp.value = w.address;
@@ -520,9 +616,12 @@
     } else if (tx.kind === "profit") {
       title = dict.tx_profit_title;
       sub = dict.tx_profit_sub + (tx.rate ? " (+" + tx.rate + "%)" : "");
+    } else if (tx.kind === "ref") {
+      title = dict.tx_ref_title;
+      sub = dict.tx_ref_sub;
     } else {
       title = dict.tx_withdraw_title;
-      sub = (tx.net ? tx.net + " • " : "") + dict.tx_withdraw_sub;
+      sub = (tx.net ? tx.net + " • " : "") + (tx.status || dict.tx_withdraw_sub);
     }
     var dateStr = tx.dateKind === "today" ? dict.date_today : dict.date_now;
     return { title: title, sub: sub, date: dateStr };
@@ -535,6 +634,7 @@
 
     setText("user-username", u.name);
     setText("user-id", String(u.id));
+    renderUserPhoto();
 
     setText("home-total-balance", fmt(tot));
     setText("home-bonus-balance", fmt(u.bonus));
@@ -558,18 +658,18 @@
       for (var i = 0; i < state.txs.length; i++) {
         var tx = state.txs[i];
         var meta = formatTxItem(tx, dict);
-        var ok = tx.amount >= 0;
+        var ok = Number(tx.amount) >= 0;
         txHtml +=
           '<div class="tx-item">' +
           '<div class="tx-left">' +
           '<div class="tx-icon ' + (ok ? "green" : "") + '">' +
           '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + (ok ? "#00E676" : "#00E5FF") + '" stroke-width="2.2">' +
-          (ok ? '<path d="M12 5v14M5 12l7 7 7-7"/>' : '<path d="M12 19V5M5 12l7-7 7 7"/>') +
+          (ok ? '<path d="M12 5v14M5 12l7 7 7-7"/>' : '<path d="M12 19V5M5 12l7-7 7-7"/>') +
           "</svg></div>" +
           '<div><div class="tx-title">' + meta.title + '</div><div class="tx-sub">' + meta.sub + "</div></div>" +
           "</div>" +
           '<div class="tx-right">' +
-          '<div class="tx-amount ' + (ok ? "text-green" : "text-danger") + '">' + (ok ? "+ " : "- ") + Math.abs(tx.amount).toFixed(2) + " USDT</div>" +
+          '<div class="tx-amount ' + (ok ? "text-green" : "text-danger") + '">' + (ok ? "+ " : "- ") + Math.abs(Number(tx.amount)).toFixed(2) + " USDT</div>" +
           '<div class="tx-date">' + meta.date + "</div>" +
           "</div></div>";
       }
@@ -696,6 +796,25 @@
         if (banner) banner.classList.remove("hidden");
 
         renderAll();
+
+        fetch(API_BASE + "/trades/complete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            telegram_id: state.user.id,
+            gain: gain,
+            rate: pctGain
+          })
+        })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (!data) return;
+            applyBackendUser(data.user || data);
+            if (Array.isArray(data.ranking)) state.leaders = data.ranking;
+            if (Array.isArray(data.transactions)) state.txs = data.transactions;
+            renderAll();
+          })
+          .catch(function () {});
       }
     }, 100);
   }
@@ -732,6 +851,7 @@
       kind: "withdraw",
       net: state.withNet,
       amount: -amt,
+      status: "Pendiente Admin",
       dateKind: "now"
     });
 
@@ -739,6 +859,26 @@
     showToast(dict.withdraw_ok, false);
     renderAll();
     openView("wallet");
+
+    fetch(API_BASE + "/withdrawals", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        telegram_id: state.user.id,
+        username: state.user.username,
+        amount: amt,
+        network: state.withNet,
+        wallet: addr
+      })
+    })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data) return;
+        applyBackendUser(data.user || data);
+        if (Array.isArray(data.transactions)) state.txs = data.transactions;
+        renderAll();
+      })
+      .catch(function () {});
   }
 
   function wireEvents() {
@@ -777,6 +917,9 @@
         if (langMenu) langMenu.classList.add("hidden");
       };
     }
+
+    var supBtn = byId("floating-support");
+    if (supBtn) supBtn.onclick = openSupport;
 
     var eyeBtn = byId("btn-toggle-balance");
     if (eyeBtn) {
@@ -876,6 +1019,8 @@
   }
 
   function init() {
+    state.user.referrerId = extractStartRef();
+
     if (window.Telegram && window.Telegram.WebApp) {
       try {
         window.Telegram.WebApp.ready();
@@ -883,14 +1028,22 @@
         var tgUser = window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
         if (tgUser) {
           if (tgUser.id) state.user.id = tgUser.id;
-          if (tgUser.first_name) state.user.name = tgUser.first_name;
+          var fullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ").trim();
+          if (fullName) state.user.name = fullName;
+          if (tgUser.username) state.user.username = tgUser.username;
+          if (tgUser.photo_url) state.user.photoUrl = tgUser.photo_url;
+          if (tgUser.language_code && I18N[tgUser.language_code.slice(0, 2).toLowerCase()]) {
+            state.lang = tgUser.language_code.slice(0, 2).toLowerCase();
+          }
         }
       } catch (e) {}
     }
+
     wireEvents();
     applyLang(state.lang);
     renderAll();
     openView("home");
+    syncWithBackend();
   }
 
   if (document.readyState === "loading") {
@@ -899,4 +1052,3 @@
     init();
   }
 })();
-
