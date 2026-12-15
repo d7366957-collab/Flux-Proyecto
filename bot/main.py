@@ -7,7 +7,13 @@ from dotenv import load_dotenv
 
 from aiogram import Bot, Dispatcher
 from aiogram.filters import CommandStart
-from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
+from aiogram.types import (
+    Message,
+    InlineKeyboardMarkup,
+    InlineKeyboardButton,
+    WebAppInfo,
+    FSInputFile,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 for env_candidate in (BASE_DIR / "backend" / ".env", BASE_DIR / ".env", Path.cwd() / ".env"):
@@ -23,6 +29,7 @@ logger = logging.getLogger("flux-bot")
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://fluxtradebot.duckdns.org/").strip()
 WELCOME_IMAGE_URL = os.getenv("WELCOME_IMAGE_URL", "https://fluxtradebot.duckdns.org/Bienvenida.jpg").strip()
+LOCAL_BANNER_PATH = BASE_DIR / "frontend" / "Bienvenida.jpg"
 
 if not BOT_TOKEN:
     raise RuntimeError("BOT_TOKEN no está configurado en el entorno (.env)")
@@ -102,6 +109,18 @@ async def cmd_start(message: Message):
 
     caption = WELCOME_TEXTS[lang]
 
+    if LOCAL_BANNER_PATH.is_file():
+        try:
+            await message.answer_photo(
+                photo=FSInputFile(LOCAL_BANNER_PATH),
+                caption=caption,
+                parse_mode="HTML",
+                reply_markup=keyboard,
+            )
+            return
+        except Exception as exc:
+            logger.warning("No se pudo enviar Bienvenida.jpg local (%s): %s", LOCAL_BANNER_PATH, exc)
+
     if WELCOME_IMAGE_URL:
         try:
             await message.answer_photo(
@@ -112,7 +131,7 @@ async def cmd_start(message: Message):
             )
             return
         except Exception as exc:
-            logger.warning("No se pudo enviar la imagen de bienvenida (%s): %s", WELCOME_IMAGE_URL, exc)
+            logger.warning("No se pudo enviar WELCOME_IMAGE_URL (%s): %s", WELCOME_IMAGE_URL, exc)
 
     await message.answer(
         text=caption,
