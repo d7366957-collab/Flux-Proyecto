@@ -1,4 +1,3 @@
-import os
 import random
 from datetime import datetime, timezone, timedelta
 from decimal import Decimal
@@ -14,7 +13,6 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from database import get_db, engine, Base
-import models
 from models import User, Transaction, Trade, Referral, RankingFakeUser
 from admin_routes import router as admin_router
 
@@ -64,39 +62,44 @@ def _now_utc() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _as_utc(dt: Optional[datetime]) -> Optional[datetime]:
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
 def _sync_daily_ops(user: User) -> None:
-    """Recarga 1 operación diaria cada 24h y reinicia contador diario si cambió la fecha."""
+    """
+    Cada 24h desde registro / última recarga:
+    - Reinicia ops_used_today a 0 (tope diario = 5).
+    - Suma +1 operación diaria a daily_ops_available.
+    - Las extra_ops por referidos permanecen acumuladas sin perderse.
+    """
     now = _now_utc()
-    today = now.date()
+    cap = user.daily_ops_cap or 5
+    user.daily_ops_cap = cap
 
-    if user.last_ops_reset_date != today:
+    anchor = _as_utc(user.last_daily_op_at) or _as_utc(user.created_at) or now
+    elapsed = now - anchor
+    cycles_24h = int(elapsed.total_seconds() // 86400)
+
+    if cycles_24h > 0:
         user.ops_used_today = 0
-        user.last_ops_reset_date = today
+        user.last_ops_reset_date = now.date()
+        user.daily_ops_available = (user.daily_ops_available or 0) + cycles_24h
+        user.last_daily_op_at = anchor + timedelta(hours=24 * cycles_24h)
+    else:
+        today = now.date()
+        if user.last_ops_reset_date != today:
+            user.ops_used_today = 0
+            user.last_ops_reset_date = today
 
-    anchor = user.last_daily_op_at or user.created_at
-    if anchor is not None and anchor.tzinfo is None:
-        anchor = anchor.replace(tzinfo=timezone.utc)
 
-    if anchor is not None and user.daily_ops_available == 0:
-        if now >= anchor + timedelta(hours=24) and user.ops_used_today < user.daily_ops_cap:
-            user.daily_ops_available = 1
-
-
-def _has_deposit_credit(user: User, db: Session) -> bool:
-    """Verifica si el usuario tiene depósito acreditado."""
-    if bool(user.deposit_credited):
-        return True
-    dep = (
-        db.query(Transaction)
-        .filter(
-            Transaction.user_telegram_id == user.telegram_id,
-            Transaction.tx_type.in_(["admin_credit", "mass_credit"]),
-            Transaction.status == "completed",
-            Transaction.amount > 0,
-        )
-        .first()
-    )
-    return dep is not None
+def _has_deposit_credit(user: User) -> bool:
+    """Solo se considera depósito acreditado cuando el admin lo marca explícitamente."""
+    return bool(user.deposit_credited)
 
 
 def _parse_referrer_id(
@@ -119,47 +122,73 @@ def _parse_referrer_id(
 
 
 def _build_ranking(user: User, db: Session) -> list[dict]:
-    """Devuelve ranking público mostrando solo nombre y saldo (sin @username)."""
+    """
+    Ranking basado exclusivamente en ganancias generadas por operaciones de trading
+    de usuarios reales + usuarios ficticios activos. No cae a 0 al retirar ni incluye
+    créditos manuales de administración.
+    """
+    trade_profit_rows = (
+        db.query(
+            Trade.user_telegram_id,
+            func.coalesce(func.sum(Trade.profit_amount), 0).label("trading_profit"),
+        )
+        .group_by(Trade.user_telegram_id)
+        .all()
+    )
+    profit_by_tg: dict[int, Decimal] = {
+        int(row.user_telegram_id): Decimal(str(row.trading_profit or 0)).quantize(Decimal("0.01"))
+        for row in trade_profit_rows
+    }
+
     real_users = (
         db.query(User)
         .filter(User.is_banned == False)  # noqa: E712
-        .order_by(User.withdrawable.desc(), User.id.asc())
-        .limit(15)
         .all()
     )
+
     fake_users = (
         db.query(RankingFakeUser)
         .filter(RankingFakeUser.is_active == True)  # noqa: E712
         .order_by(RankingFakeUser.balance.desc(), RankingFakeUser.id.asc())
-        .limit(15)
         .all()
     )
 
     combined: list[dict] = []
     for u in real_users:
-        display = (u.first_name or "Usuario").strip() or "Usuario"
-        combined.append({
-            "name": display,
-            "profit": float(u.withdrawable),
-            "is_self": u.telegram_id == user.telegram_id,
-        })
+        t_profit = profit_by_tg.get(u.telegram_id, Decimal("0.00"))
+        if t_profit > Decimal("0.00") or u.telegram_id == user.telegram_id:
+            display = (u.first_name or u.username or "Usuario").strip() or "Usuario"
+            combined.append({
+                "name": display,
+                "profit": float(t_profit),
+                "is_self": u.telegram_id == user.telegram_id,
+            })
 
     for f in fake_users:
-        display = (f.display_name or "Trader").strip() or "Trader"
+        display = (f.display_name or f.admin_tag or "Trader").strip() or "Trader"
+        f_bal = Decimal(str(f.balance or 0)).quantize(Decimal("0.01"))
         combined.append({
             "name": display,
-            "profit": float(f.balance),
+            "profit": float(f_bal),
             "is_self": False,
         })
 
     combined.sort(key=lambda item: item["profit"], reverse=True)
-    return combined[:10]
+    return combined[:15]
 
 
 def _serialize_user(user: User, db: Session) -> dict:
     _sync_daily_ops(user)
-    remaining_daily_cap = max(0, user.daily_ops_cap - user.ops_used_today)
-    usable_ops = min(remaining_daily_cap, max(0, user.daily_ops_available) + max(0, user.extra_ops))
+    cap = user.daily_ops_cap or 5
+    used_today = user.ops_used_today or 0
+    daily_avail = max(0, user.daily_ops_available or 0)
+    extra_avail = max(0, user.extra_ops or 0)
+
+    remaining_daily_cap = max(0, cap - used_today)
+    total_available_ops = daily_avail + extra_avail
+    usable_ops_today = min(remaining_daily_cap, total_available_ops)
+
+    has_dep = _has_deposit_credit(user)
 
     txs = (
         db.query(Transaction)
@@ -179,20 +208,21 @@ def _serialize_user(user: User, db: Session) -> dict:
         "bonus": float(user.bonus),
         "withdrawable": float(user.withdrawable),
         "withdrawable_balance": float(user.withdrawable),
-        "total_balance": float(user.bonus + user.withdrawable),
-        "deposit_credited": _has_deposit_credit(user, db),
-        "has_deposited": _has_deposit_credit(user, db),
+        "total_balance": float(Decimal(str(user.bonus)) + Decimal(str(user.withdrawable))),
+        "deposit_credited": has_dep,
+        "has_deposited": has_dep,
         "referred_by_telegram_id": user.referred_by_telegram_id,
         "referrals": user.referrals_count,
         "referrals_count": user.referrals_count,
         "ref_earnings": float(user.ref_earnings),
-        "ops": usable_ops,
-        "ops_available": usable_ops,
-        "available_ops": usable_ops,
-        "daily_ops_available": user.daily_ops_available,
-        "extra_ops": user.extra_ops,
-        "ops_used_today": user.ops_used_today,
-        "daily_ops_cap": user.daily_ops_cap,
+        "ops": usable_ops_today,
+        "ops_available": usable_ops_today,
+        "available_ops": total_available_ops,
+        "total_available_ops": total_available_ops,
+        "daily_ops_available": daily_avail,
+        "extra_ops": extra_avail,
+        "ops_used_today": used_today,
+        "daily_ops_cap": cap,
         "is_banned": user.is_banned,
         "transactions": [
             {
@@ -269,6 +299,7 @@ def session_or_register(payload: SessionRequest, db: Session = Depends(get_db)):
         ops_used_today=0,
         daily_ops_cap=5,
         last_ops_reset_date=now.date(),
+        last_daily_op_at=now,
         is_banned=False,
     )
     db.add(new_user)
@@ -324,23 +355,27 @@ def complete_trade(payload: TradeCompleteRequest, db: Session = Depends(get_db))
         raise HTTPException(status_code=403, detail="Usuario bloqueado del sistema")
 
     _sync_daily_ops(user)
-    remaining_daily_cap = max(0, user.daily_ops_cap - user.ops_used_today)
-    total_usable = min(remaining_daily_cap, max(0, user.daily_ops_available) + max(0, user.extra_ops))
+    cap = user.daily_ops_cap or 5
+    used_today = user.ops_used_today or 0
+    daily_avail = max(0, user.daily_ops_available or 0)
+    extra_avail = max(0, user.extra_ops or 0)
 
-    if remaining_daily_cap <= 0 or total_usable <= 0:
-        raise HTTPException(status_code=400, detail="No tienes operaciones disponibles hoy")
+    if used_today >= cap:
+        raise HTTPException(status_code=400, detail="Has alcanzado el límite de 5 operaciones por día")
 
-    used_extra = False
-    if user.daily_ops_available > 0:
-        user.daily_ops_available -= 1
-        user.last_daily_op_at = _now_utc()
-    elif user.extra_ops > 0:
-        user.extra_ops -= 1
-        used_extra = True
-    else:
+    if daily_avail + extra_avail <= 0:
         raise HTTPException(status_code=400, detail="No tienes operaciones disponibles")
 
-    user.ops_used_today += 1
+    used_extra = False
+    if daily_avail > 0:
+        user.daily_ops_available = daily_avail - 1
+        if not user.last_daily_op_at:
+            user.last_daily_op_at = _now_utc()
+    else:
+        user.extra_ops = extra_avail - 1
+        used_extra = True
+
+    user.ops_used_today = used_today + 1
 
     capital_base = Decimal(str(user.bonus)) + Decimal(str(user.withdrawable))
     rate_pct = Decimal(str(round(random.uniform(1.2, 2.0), 2)))
@@ -367,12 +402,12 @@ def complete_trade(payload: TradeCompleteRequest, db: Session = Depends(get_db))
             tx_type="trade_profit",
             amount=profit_amount,
             status="completed",
-            note=f"Copy Trading +{rate_pct}%",
+            note=f"Ganancia de trading (+{rate_pct}%)",
             processed_at=now,
         )
     )
 
-    # Comisión del 5% al referidor en saldo retirable
+    # Comisión del 5% al referidor en saldo retirable + historial "5% ganado"
     if user.referred_by_telegram_id and profit_amount > Decimal("0.00"):
         commission = (profit_amount * Decimal("0.05")).quantize(Decimal("0.01"))
         if commission > Decimal("0.00"):
@@ -392,13 +427,14 @@ def complete_trade(payload: TradeCompleteRequest, db: Session = Depends(get_db))
                 if ref_link:
                     ref_link.commission_earned = (Decimal(str(ref_link.commission_earned)) + commission).quantize(Decimal("0.01"))
 
+                ref_label = f"@{user.username}" if user.username else f"ID {user.telegram_id}"
                 db.add(
                     Transaction(
                         user_telegram_id=referrer.telegram_id,
                         tx_type="referral_commission",
                         amount=commission,
                         status="completed",
-                        note=f"Comisión 5% referido {user.telegram_id}",
+                        note=f"5% ganado ({ref_label})",
                         processed_at=now,
                     )
                 )
@@ -424,17 +460,17 @@ def create_withdrawal(payload: WithdrawRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=403, detail="Usuario bloqueado del sistema")
 
     wallet_addr = (payload.wallet_address or payload.wallet or "").strip()
-    if len(wallet_addr) < 12:
+    if len(wallet_addr) < 8:
         raise HTTPException(status_code=400, detail="Dirección de billetera inválida")
 
     amount = payload.amount.quantize(Decimal("0.01"))
     if amount < Decimal("3.00"):
         raise HTTPException(status_code=400, detail="Mínimo de retiro 3 USDT")
 
-    if not _has_deposit_credit(user, db):
+    if not _has_deposit_credit(user):
         raise HTTPException(
             status_code=403,
-            detail="Retiro habilitado solo para usuarios con depósito acreditado",
+            detail="Retiro habilitado solo para usuarios con al menos 1 depósito",
         )
 
     current_withdrawable = Decimal(str(user.withdrawable))
@@ -450,7 +486,7 @@ def create_withdrawal(payload: WithdrawRequest, db: Session = Depends(get_db)):
         wallet_address=wallet_addr,
         amount=-amount,
         status="pending",
-        note="Solicitud de retiro pendiente",
+        note=f"Retiro pendiente ({payload.network})",
     )
     db.add(tx)
     db.commit()
