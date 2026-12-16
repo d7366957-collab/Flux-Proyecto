@@ -399,28 +399,53 @@ def send_multilang_broadcast_v2(payload: MultilangBroadcastRequest, db: Session 
         for u in users
     ]
 
-    res = db.execute(
-        text(
-            """
-            INSERT INTO broadcasts (
-                admin_telegram_id, text_es, text_en, text_ru,
-                photo_url, button_text, button_url, delay_seconds
-            )
-            VALUES (:admin_id, :es, :en, :ru, :photo, :btext, :burl, :delay)
-            RETURNING id
-            """
-        ),
-        {
-            "admin_id": 0,
-            "es": texts["es"],
-            "en": texts["en"],
-            "ru": texts["ru"],
-            "photo": payload.image_url,
-            "btext": payload.button_text,
-            "burl": payload.button_url,
-            "delay": payload.delay_seconds,
-        },
-    )
+    try:
+        res = db.execute(
+            text(
+                """
+                INSERT INTO broadcasts (
+                    admin_telegram_id, text_es, text_en, text_ru,
+                    photo_url, button_text, button_url, delay_seconds
+                )
+                VALUES (:admin_id, :es, :en, :ru, :photo, :btext, :burl, :delay)
+                RETURNING id
+                """
+            ),
+            {
+                "admin_id": 0,
+                "es": texts["es"],
+                "en": texts["en"],
+                "ru": texts["ru"],
+                "photo": payload.image_url,
+                "btext": payload.button_text,
+                "burl": payload.button_url,
+                "delay": payload.delay_seconds,
+            },
+        )
+    except Exception:
+        db.rollback()
+        res = db.execute(
+            text(
+                """
+                INSERT INTO broadcasts (
+                    admin_telegram_id, text_es, text_en, text_ru,
+                    photo_url, button_text, button_url
+                )
+                VALUES (:admin_id, :es, :en, :ru, :photo, :btext, :burl)
+                RETURNING id
+                """
+            ),
+            {
+                "admin_id": 0,
+                "es": texts["es"],
+                "en": texts["en"],
+                "ru": texts["ru"],
+                "photo": payload.image_url,
+                "btext": payload.button_text,
+                "burl": payload.button_url,
+            },
+        )
+
     broadcast_id = res.scalar_one()
     db.commit()
 
