@@ -1,3 +1,4 @@
+import json
 import os
 import threading
 import time
@@ -121,9 +122,10 @@ def _send_telegram_message_sync(
 
     reply_markup = None
     if button_text and button_url:
-        reply_markup = {
+        # FIX: Telegram exige reply_markup como string JSON, no como dict
+        reply_markup = json.dumps({
             "inline_keyboard": [[{"text": button_text, "url": button_url}]]
-        }
+        })
 
     for attempt in range(2):
         try:
