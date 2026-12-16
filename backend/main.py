@@ -43,6 +43,11 @@ class SessionRequest(BaseModel):
     init_data: Optional[str] = None
 
 
+class UserLangRequest(BaseModel):
+    telegram_id: int
+    lang: str = Field(..., pattern="^(es|en|ru)$")
+
+
 class TradeCompleteRequest(BaseModel):
     telegram_id: int
     gain: Optional[Decimal] = None
@@ -345,6 +350,20 @@ def session_or_register(payload: SessionRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(new_user)
     return {"ok": True, "user": _serialize_user(new_user, db)}
+
+
+@app.post("/api/user/lang")
+def update_user_lang(payload: UserLangRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.telegram_id == payload.telegram_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    if user.is_banned:
+        raise HTTPException(status_code=403, detail="Usuario bloqueado del sistema")
+
+    user.lang = payload.lang
+    db.commit()
+    db.refresh(user)
+    return {"ok": True, "lang": user.lang}
 
 
 @app.get("/api/user/me")
