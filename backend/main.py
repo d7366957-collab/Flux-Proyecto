@@ -121,11 +121,12 @@ def _parse_referrer_id(
     return None
 
 
-def _build_ranking(user: User, db: Session) -> list[dict]:
+def _build_ranking(user: User, db: Session) -> tuple[list[dict], int]:
     """
     Ranking basado exclusivamente en ganancias generadas por operaciones de trading
     de usuarios reales + usuarios ficticios activos. No cae a 0 al retirar ni incluye
     créditos manuales de administración.
+    Devuelve Top 10 (mostrando solo nombre, sin @username) y el puesto real del usuario.
     """
     trade_profit_rows = (
         db.query(
@@ -157,7 +158,7 @@ def _build_ranking(user: User, db: Session) -> list[dict]:
     for u in real_users:
         t_profit = profit_by_tg.get(u.telegram_id, Decimal("0.00"))
         if t_profit > Decimal("0.00") or u.telegram_id == user.telegram_id:
-            display = (u.first_name or u.username or "Usuario").strip() or "Usuario"
+            display = (u.first_name or "Usuario").strip() or "Usuario"
             combined.append({
                 "name": display,
                 "profit": float(t_profit),
@@ -165,7 +166,7 @@ def _build_ranking(user: User, db: Session) -> list[dict]:
             })
 
     for f in fake_users:
-        display = (f.display_name or f.admin_tag or "Trader").strip() or "Trader"
+        display = (f.display_name or "Trader").strip() or "Trader"
         f_bal = Decimal(str(f.balance or 0)).quantize(Decimal("0.01"))
         combined.append({
             "name": display,
@@ -174,7 +175,19 @@ def _build_ranking(user: User, db: Session) -> list[dict]:
         })
 
     combined.sort(key=lambda item: item["profit"], reverse=True)
-    return combined[:15]
+
+    user_rank = 1
+    found_self = False
+    for idx, entry in enumerate(combined, start=1):
+        if entry.get("is_self"):
+            user_rank = idx
+            found_self = True
+            break
+
+    if not found_self:
+        user_rank = len(combined) + 1
+
+    return combined[:10], user_rank
 
 
 def _serialize_user(user: User, db: Session) -> dict:
@@ -189,6 +202,7 @@ def _serialize_user(user: User, db: Session) -> dict:
     usable_ops_today = min(remaining_daily_cap, total_available_ops)
 
     has_dep = _has_deposit_credit(user)
+    top_ranking, user_rank = _build_ranking(user, db)
 
     txs = (
         db.query(Transaction)
@@ -237,7 +251,9 @@ def _serialize_user(user: User, db: Session) -> dict:
             }
             for t in txs
         ],
-        "ranking": _build_ranking(user, db),
+        "ranking": top_ranking,
+        "ranking_position": user_rank,
+        "user_rank": user_rank,
     }
 
 
@@ -459,10 +475,6 @@ def create_withdrawal(payload: WithdrawRequest, db: Session = Depends(get_db)):
     if user.is_banned:
         raise HTTPException(status_code=403, detail="Usuario bloqueado del sistema")
 
-    wallet_addr = (payload.wallet_address or payload.wallet or "").strip()
-    if len(wallet_addr) < 8:
-        raise HTTPException(status_code=400, detail="Dirección de billetera inválida")
-
     amount = payload.amount.quantize(Decimal("0.01"))
     if amount < Decimal("3.00"):
         raise HTTPException(status_code=400, detail="Mínimo de retiro 3 USDT")
@@ -472,6 +484,10 @@ def create_withdrawal(payload: WithdrawRequest, db: Session = Depends(get_db)):
             status_code=403,
             detail="Retiro habilitado solo para usuarios con al menos 1 depósito",
         )
+
+    wallet_addr = (payload.wallet_address or payload.wallet or "").strip()
+    if len(wallet_addr) < 8:
+        raise HTTPException(status_code=400, detail="Dirección de billetera inválida")
 
     current_withdrawable = Decimal(str(user.withdrawable))
     if amount > current_withdrawable:
