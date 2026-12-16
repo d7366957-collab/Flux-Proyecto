@@ -11,11 +11,12 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 from dotenv import load_dotenv
 
+load_dotenv()
+
 from database import get_db, engine, Base
+import models
 from models import User, Transaction, Trade, Referral, RankingFakeUser
 from admin_routes import router as admin_router
-
-load_dotenv()
 
 Base.metadata.create_all(bind=engine)
 
@@ -72,10 +73,13 @@ def _sync_daily_ops(user: User) -> None:
         user.ops_used_today = 0
         user.last_ops_reset_date = today
 
-    if user.last_daily_op_at is not None and user.daily_ops_available == 0:
-        if now >= user.last_daily_op_at + timedelta(hours=24):
-            if user.ops_used_today < user.daily_ops_cap:
-                user.daily_ops_available = 1
+    anchor = user.last_daily_op_at or user.created_at
+    if anchor is not None and anchor.tzinfo is None:
+        anchor = anchor.replace(tzinfo=timezone.utc)
+
+    if anchor is not None and user.daily_ops_available == 0:
+        if now >= anchor + timedelta(hours=24) and user.ops_used_today < user.daily_ops_cap:
+            user.daily_ops_available = 1
 
 
 def _has_deposit_credit(user: User, db: Session) -> bool:
