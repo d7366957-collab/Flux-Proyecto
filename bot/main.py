@@ -5,15 +5,17 @@ from pathlib import Path
 from urllib.parse import quote
 from dotenv import load_dotenv
 
-from aiogram import Bot, Dispatcher
-from aiogram.filters import CommandStart
+from aiogram import Bot, Dispatcher, F
+from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     Message,
+    CallbackQuery,
     InlineKeyboardMarkup,
     InlineKeyboardButton,
     WebAppInfo,
     FSInputFile,
 )
+from sqlalchemy import create_engine, text
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 for env_candidate in (BASE_DIR / "backend" / ".env", BASE_DIR / ".env", Path.cwd() / ".env"):
@@ -30,12 +32,18 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://fluxtradebot.duckdns.org/").strip()
 WELCOME_IMAGE_URL = os.getenv("WELCOME_IMAGE_URL", "https://fluxtradebot.duckdns.org/Bienvenida.jpg").strip()
 LOCAL_BANNER_PATH = BASE_DIR / "frontend" / "Bienvenida.jpg"
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    "postgresql://flux_admin:FluxSeguro2026!@127.0.0.1:5432/flux_db",
+).strip()
 
 if not BOT_TOKEN:
     raise RuntimeError("BOT_TOKEN no está configurado en el entorno (.env)")
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
+
+db_engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 
 WELCOME_TEXTS = {
     "es": (
@@ -67,6 +75,16 @@ BUTTON_TEXTS = {
     "ru": "🚀 Открыть FLUX Mini App",
 }
 
+LANG_KEYBOARD = InlineKeyboardMarkup(
+    inline_keyboard=[
+        [
+            InlineKeyboardButton(text="🇪🇸 ES", callback_data="lang:es"),
+            InlineKeyboardButton(text="🇺🇸 EN", callback_data="lang:en"),
+            InlineKeyboardButton(text="🇷🇺 RU", callback_data="lang:ru"),
+        ]
+    ]
+)
+
 
 def _detect_lang(lang_code: str | None) -> str:
     if not lang_code:
@@ -86,12 +104,26 @@ def _build_webapp_url(base_url: str, start_param: str | None) -> str:
     return base_url
 
 
+def _set_user_lang_sync(telegram_id: int, lang: str) -> None:
+    if lang not in ("es", "en", "ru"):
+        return
+    try:
+        with db_engine.begin() as conn:
+            conn.execute(
+                text("UPDATE users SET lang = :lang WHERE telegram_id = :tg_id"),
+                {"lang": lang, "tg_id": telegram_id},
+            )
+    except Exception as exc:
+        logger.warning("No se pudo actualizar lang=%s para telegram_id=%s: %s", lang, telegram_id, exc)
+
+
 @dp.message(CommandStart())
 async def cmd_start(message: Message):
     if not message.from_user:
         return
 
     lang = _detect_lang(message.from_user.language_code)
+    await asyncio.to_thread(_set_user_lang_sync, message.from_user.id, lang)
 
     start_param = None
     if message.text:
@@ -140,6 +172,37 @@ async def cmd_start(message: Message):
     )
 
 
+@dp.message(Command("lang"))
+async def cmd_lang(message: Message):
+    if not message.from_user:
+        return
+    await message.answer(
+        text="🌐 Selecciona tu idioma / Select language / Выберите язык:",
+        reply_markup=LANG_KEYBOARD,
+    )
+
+
+@dp.callback_query(F.data.startswith("lang:"))
+async def cb_set_lang(callback: CallbackQuery):
+    if not callback.from_user or not callback.data:
+        return
+    chosen = callback.data.split(":", 1)[1].strip().lower()
+    if chosen not in ("es", "en", "ru"):
+        await callback.answer()
+        return
+
+    await asyncio.to_thread(_set_user_lang_sync, callback.from_user.id, chosen)
+
+    confirmations = {
+        "es": "✅ Idioma actualizado a Español (ES)",
+        "en": "✅ Language updated to English (EN)",
+        "ru": "✅ Язык изменён на Русский (RU)",
+    }
+    await callback.answer(confirmations[chosen], show_alert=False)
+    if callback.message:
+        await callback.message.answer(confirmations[chosen])
+
+
 async def main():
     try:
         await bot.delete_webhook(drop_pending_updates=False)
@@ -147,6 +210,7 @@ async def main():
         await dp.start_polling(bot)
     finally:
         await bot.session.close()
+        db_engine.dispose()
 
 
 if __name__ == "__main__":
