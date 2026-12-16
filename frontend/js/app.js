@@ -52,13 +52,13 @@
       step_3_title: "Ganas comisiones (5%)",
       step_3_desc: "Y obtienes una operación extra por amigo",
       ranking_title: "Ranking Global",
-      ranking_subtitle: "Top traders y líderes de volumen en FLUX",
+      ranking_subtitle: "Top 10 traders por ganancias de trading en FLUX",
       deposit_title: "Depositar USDT",
       deposit_subtitle: "Selecciona la red y envía tus fondos",
       deposit_addr_label: "Dirección de depósito",
       min_deposit_title: "Mínimo 7 USDT",
       min_deposit_desc: "Los depósitos por debajo de este monto no serán acreditados.",
-      deposit_footnote: "⚡ Depósitos automáticos: una vez realizada la transacción, se acreditará de forma segura a tu saldo.",
+      deposit_footnote: "⚡ Depósitos automáticos: Deposite saldo en la red deseada y se acreditará a su cuenta de forma instantánea 💎",
       withdraw_title: "Retirar USDT",
       withdraw_subtitle: "Envía tus fondos a tu billetera",
       available_withdrawable: "Saldo retirable disponible",
@@ -69,7 +69,7 @@
       min_withdraw_title: "Mínimo 3 USDT",
       min_withdraw_desc: "Los retiros por debajo de este monto no serán procesados.",
       withdraw_usdt_btn: "Retirar USDT",
-      withdraw_footnote: "⚡ Retiros: al cumplir el mínimo y depósito acreditado, la solicitud pasa a revisión del administrador.",
+      withdraw_footnote: "⚡ Retiros automáticos sin validación previa de administrador 🚀",
       analyzing_market: "Analizando mercado...",
       analyzing_sub: "Nuestro algoritmo está evaluando las mejores oportunidades para ti.",
       tstep_1: "Conectando con los exchanges",
@@ -89,23 +89,34 @@
       nav_wallet: "Billetera",
       copied: "Copiado al portapapeles",
       no_ops: "No tienes operaciones disponibles hoy.",
-      no_deposit: "Tu depósito aún no ha sido acreditado para retirar.",
+      no_deposit: "Retiro habilitado solo para usuarios con al menos 1 depósito",
       min_withdraw_err: "Mínimo de retiro 3 USDT",
       insufficient_err: "Saldo retirable insuficiente",
       invalid_addr_err: "Ingresa una dirección de billetera válida",
       withdraw_ok: "Solicitud de retiro enviada al panel admin",
       tx_bonus_title: "Bono recibido",
-      tx_bonus_sub: "Promoción bienvenida",
+      tx_bonus_sub: "Bono de bienvenida",
       tx_profit_title: "Ganancia de trading",
       tx_profit_sub: "Copy Trading",
-      tx_ref_title: "Comisión de referido (5%)",
-      tx_ref_sub: "Red de referidos",
+      tx_ref_title: "5% ganado",
+      tx_ref_sub: "Comisión de referido",
+      tx_admin_title: "Ganancias de trading",
+      tx_admin_sub: "Acreditado en retirable",
+      tx_mass_title: "Premio a ganador del sorteo",
+      tx_mass_sub: "Premio especial FLUX",
+      tx_deposit_title: "Depósito completado",
+      tx_deposit_sub: "Depósito verificado",
       tx_withdraw_title: "Retiro USDT",
       tx_withdraw_sub: "Solicitud de retiro",
+      status_pending: "Pendiente Admin",
+      status_completed: "Completado",
+      status_rejected: "Rechazado",
       date_today: "Hoy",
       date_now: "Ahora",
       share_msg: "Únete a FLUX y obtén 15 USDT de bono de bienvenida para operar: ",
-      profit_summary: "Rendimiento: +{rate}% • Acreditado en Retirable"
+      profit_summary: "Rendimiento: +{rate}% • Acreditado en Retirable",
+      empty_ranking: "Aún no hay operaciones registradas en el ranking.",
+      empty_txs: "Sin movimientos registrados todavía."
     },
     en: {
       total_balance: "Total Balance",
@@ -145,13 +156,13 @@
       step_3_title: "Earn commissions (5%)",
       step_3_desc: "And get one extra operation per friend",
       ranking_title: "Global Ranking",
-      ranking_subtitle: "Top traders and volume leaders on FLUX",
+      ranking_subtitle: "Top 10 traders by trading profits on FLUX",
       deposit_title: "Deposit USDT",
       deposit_subtitle: "Select network and send your funds",
       deposit_addr_label: "Deposit address",
       min_deposit_title: "Minimum 7 USDT",
       min_deposit_desc: "Deposits below this amount will not be credited.",
-      deposit_footnote: "⚡ Automatic deposits: once you complete the transaction, it is securely credited to your balance.",
+      deposit_footnote: "⚡ Automatic deposits: Deposit funds on your selected network and they will be credited to your account instantly 💎",
       withdraw_title: "Withdraw USDT",
       withdraw_subtitle: "Send your funds to your wallet",
       available_withdrawable: "Available withdrawable balance",
@@ -162,7 +173,7 @@
       min_withdraw_title: "Minimum 3 USDT",
       min_withdraw_desc: "Withdrawals below this amount will not be processed.",
       withdraw_usdt_btn: "Withdraw USDT",
-      withdraw_footnote: "⚡ Withdrawals: once minimum and credited deposit are met, requests go to admin review.",
+      withdraw_footnote: "⚡ Automatic withdrawals with no prior administrator validation 🚀",
       analyzing_market: "Analyzing market...",
       analyzing_sub: "Our algorithm is evaluating the best opportunities for you.",
       tstep_1: "Connecting to exchanges",
@@ -182,23 +193,34 @@
       nav_wallet: "Wallet",
       copied: "Copied to clipboard",
       no_ops: "No operations available today.",
-      no_deposit: "Your deposit has not been credited yet for withdrawals.",
+      no_deposit: "Withdrawals are only enabled for users with at least 1 deposit.",
       min_withdraw_err: "Minimum withdrawal is 3 USDT",
       insufficient_err: "Insufficient withdrawable balance",
       invalid_addr_err: "Enter a valid wallet address",
       withdraw_ok: "Withdrawal request sent to admin panel",
       tx_bonus_title: "Bonus received",
-      tx_bonus_sub: "Welcome promotion",
+      tx_bonus_sub: "Welcome bonus",
       tx_profit_title: "Trading profit",
       tx_profit_sub: "Copy Trading",
-      tx_ref_title: "Referral commission (5%)",
-      tx_ref_sub: "Referral network",
+      tx_ref_title: "5% earned",
+      tx_ref_sub: "Referral commission",
+      tx_admin_title: "Trading profits",
+      tx_admin_sub: "Credited to withdrawable",
+      tx_mass_title: "Giveaway winner prize",
+      tx_mass_sub: "FLUX special prize",
+      tx_deposit_title: "Deposit completed",
+      tx_deposit_sub: "Verified deposit",
       tx_withdraw_title: "USDT Withdrawal",
       tx_withdraw_sub: "Withdrawal request",
+      status_pending: "Pending Admin",
+      status_completed: "Completed",
+      status_rejected: "Rejected",
       date_today: "Today",
       date_now: "Just now",
       share_msg: "Join FLUX and get a 15 USDT welcome bonus to start trading: ",
-      profit_summary: "Yield: +{rate}% • Credited to Withdrawable"
+      profit_summary: "Yield: +{rate}% • Credited to Withdrawable",
+      empty_ranking: "No trading activity recorded in the ranking yet.",
+      empty_txs: "No transactions recorded yet."
     },
     ru: {
       total_balance: "Общий баланс",
@@ -238,13 +260,13 @@
       step_3_title: "Получайте комиссии (5%)",
       step_3_desc: "И получайте дополнительную операцию за каждого друга",
       ranking_title: "Глобальный рейтинг",
-      ranking_subtitle: "Топ трейдеров и лидеров объема в FLUX",
+      ranking_subtitle: "Топ-10 трейдеров по прибыли от сделок в FLUX",
       deposit_title: "Пополнить USDT",
       deposit_subtitle: "Выберите сеть и отправьте средства",
       deposit_addr_label: "Адрес пополнения",
       min_deposit_title: "Минимум 7 USDT",
       min_deposit_desc: "Депозиты ниже этой суммы не зачисляются.",
-      deposit_footnote: "⚡ Пополнение: после подтверждения депозита заявка на вывод при минимуме идет админу.",
+      deposit_footnote: "⚡ Автопополнение: Внесите средства в выбранной сети, и они мгновенно зачислятся на ваш счет 💎",
       withdraw_title: "Вывести USDT",
       withdraw_subtitle: "Отправьте средства на ваш кошелек",
       available_withdrawable: "Доступно для вывода",
@@ -255,7 +277,7 @@
       min_withdraw_title: "Минимум 3 USDT",
       min_withdraw_desc: "Заявки ниже этой суммы не обрабатываются.",
       withdraw_usdt_btn: "Вывести USDT",
-      withdraw_footnote: "⚡ Вывод: при достижении минимума и зачисленном депозите заявка уходит в админ-панель.",
+      withdraw_footnote: "⚡ Автоматический вывод средств без предварительной проверки администратором 🚀",
       analyzing_market: "Анализ рынка...",
       analyzing_sub: "Наш алгоритм оценивает лучшие возможности для вас.",
       tstep_1: "Подключение к биржам",
@@ -275,7 +297,7 @@
       nav_wallet: "Кошелек",
       copied: "Скопировано в буфер обмена",
       no_ops: "На сегодня нет доступных операций.",
-      no_deposit: "Депозит еще не зачислен для вывода средств.",
+      no_deposit: "Вывод доступен только пользователям с минимум 1 депозитом.",
       min_withdraw_err: "Минимальная сумма вывода — 3 USDT",
       insufficient_err: "Недостаточно средств на балансе",
       invalid_addr_err: "Введите корректный адрес кошелька",
@@ -284,14 +306,25 @@
       tx_bonus_sub: "Приветственный бонус",
       tx_profit_title: "Прибыль от торговли",
       tx_profit_sub: "Copy Trading",
-      tx_ref_title: "Реферальная комиссия (5%)",
-      tx_ref_sub: "Реферальная сеть",
+      tx_ref_title: "5% заработано",
+      tx_ref_sub: "Реферальная комиссия",
+      tx_admin_title: "Прибыль от торговли",
+      tx_admin_sub: "Зачислено на баланс вывода",
+      tx_mass_title: "Приз победителю розыгрыша",
+      tx_mass_sub: "Специальный приз FLUX",
+      tx_deposit_title: "Депозит завершен",
+      tx_deposit_sub: "Депозит подтвержден",
       tx_withdraw_title: "Вывод USDT",
       tx_withdraw_sub: "Заявка на вывод",
+      status_pending: "Ожидает админа",
+      status_completed: "Завершено",
+      status_rejected: "Отклонено",
       date_today: "Сегодня",
       date_now: "Только что",
       share_msg: "Присоединяйся к FLUX и получи бонус 15 USDT для торговли: ",
-      profit_summary: "Доходность: +{rate}% • Зачислено на баланс вывода"
+      profit_summary: "Доходность: +{rate}% • Зачислено на баланс вывода",
+      empty_ranking: "В рейтинге пока нет торговых операций.",
+      empty_txs: "История транзакций пока пуста."
     }
   };
 
@@ -303,30 +336,23 @@
     withNet: "TRC20",
     trading: false,
     user: {
-      id: 78394215,
-      name: "Carlos",
+      id: 0,
+      name: "Usuario",
       username: "",
       photoUrl: "",
       bonus: 15.00,
       withdrawable: 0.00,
       ops: 1,
+      totalAvailableOps: 1,
       referrals: 0,
       refEarnings: 0.00,
       hasDeposited: false,
-      referrerId: null
+      referrerId: null,
+      userRank: 1,
+      tradingProfit: 0.00
     },
-    txs: [
-      { kind: "bonus", amount: 15.00, dateKind: "today" }
-    ],
-    leaders: [
-      { name: "Alex", profit: 14820.50 },
-      { name: "Mateo", profit: 11340.80 },
-      { name: "Sofía", profit: 9650.25 },
-      { name: "Dmitry", profit: 7410.00 },
-      { name: "Carlos", profit: 5890.40 },
-      { name: "Elena", profit: 4320.15 },
-      { name: "Marco", profit: 3190.00 }
-    ]
+    txs: [],
+    leaders: []
   };
 
   function byId(id) {
@@ -343,6 +369,14 @@
     if (el) el.innerHTML = val;
   }
 
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
   var toastTimer = null;
   function showToast(msg, isWarn) {
     var t = byId("toast");
@@ -357,7 +391,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
       t.classList.remove("show");
-    }, 3200);
+    }, 3400);
   }
 
   function copyVal(text) {
@@ -434,22 +468,54 @@
     if (data.bonus !== undefined) state.user.bonus = Number(data.bonus) || 0;
     if (data.withdrawable_balance !== undefined) state.user.withdrawable = Number(data.withdrawable_balance) || 0;
     else if (data.withdrawable !== undefined) state.user.withdrawable = Number(data.withdrawable) || 0;
+
     if (data.ops !== undefined) state.user.ops = Number(data.ops) || 0;
-    else if (data.available_ops !== undefined) state.user.ops = Number(data.available_ops) || 0;
     else if (data.ops_available !== undefined) state.user.ops = Number(data.ops_available) || 0;
+
+    if (data.total_available_ops !== undefined) state.user.totalAvailableOps = Number(data.total_available_ops) || state.user.ops;
+    else if (data.available_ops !== undefined) state.user.totalAvailableOps = Number(data.available_ops) || state.user.ops;
+    else state.user.totalAvailableOps = state.user.ops;
+
     if (data.referrals !== undefined) state.user.referrals = Number(data.referrals) || 0;
     else if (data.referrals_count !== undefined) state.user.referrals = Number(data.referrals_count) || 0;
+
     if (data.ref_earnings !== undefined) state.user.refEarnings = Number(data.ref_earnings) || 0;
     else if (data.refEarnings !== undefined) state.user.refEarnings = Number(data.refEarnings) || 0;
+
     if (data.deposit_credited !== undefined) state.user.hasDeposited = Boolean(data.deposit_credited);
     else if (data.has_deposited !== undefined) state.user.hasDeposited = Boolean(data.has_deposited);
+
+    if (data.ranking_position !== undefined) state.user.userRank = Number(data.ranking_position) || 1;
+    else if (data.user_rank !== undefined) state.user.userRank = Number(data.user_rank) || 1;
+
     if (Array.isArray(data.txs)) state.txs = data.txs;
     else if (Array.isArray(data.transactions)) state.txs = data.transactions;
+
     if (Array.isArray(data.leaders)) state.leaders = data.leaders;
     else if (Array.isArray(data.ranking)) state.leaders = data.ranking;
+
+    var foundSelfProfit = null;
+    for (var i = 0; i < state.leaders.length; i++) {
+      if (state.leaders[i] && state.leaders[i].is_self) {
+        foundSelfProfit = Number(state.leaders[i].profit) || 0;
+        break;
+      }
+    }
+    if (foundSelfProfit !== null) {
+      state.user.tradingProfit = foundSelfProfit;
+    } else {
+      var sumTrades = 0;
+      for (var t = 0; t < state.txs.length; t++) {
+        if (state.txs[t] && state.txs[t].tx_type === "trade_profit") {
+          sumTrades += Number(state.txs[t].amount) || 0;
+        }
+      }
+      state.user.tradingProfit = sumTrades;
+    }
   }
 
   function syncWithBackend() {
+    if (!state.user.id) return Promise.resolve(null);
     var initData = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || "";
     var payload = {
       telegram_id: state.user.id,
@@ -628,31 +694,63 @@
       "</svg>";
   }
 
+  function formatTxDate(isoStr, dict) {
+    if (!isoStr) return dict.date_today;
+    try {
+      var d = new Date(isoStr);
+      if (isNaN(d.getTime())) return dict.date_today;
+      var now = new Date();
+      var sameDay = d.getFullYear() === now.getFullYear() &&
+        d.getMonth() === now.getMonth() &&
+        d.getDate() === now.getDate();
+      var hh = String(d.getHours()).padStart(2, "0");
+      var mm = String(d.getMinutes()).padStart(2, "0");
+      if (sameDay) return dict.date_today + " " + hh + ":" + mm;
+      var dd = String(d.getDate()).padStart(2, "0");
+      var mo = String(d.getMonth() + 1).padStart(2, "0");
+      return dd + "/" + mo + " " + hh + ":" + mm;
+    } catch (e) {
+      return dict.date_today;
+    }
+  }
+
   function formatTxItem(tx, dict) {
-    var kind = tx.kind || (
-      tx.tx_type === "welcome_bonus" ? "bonus" :
-      tx.tx_type === "trade_profit" ? "profit" :
-      tx.tx_type === "referral_commission" ? "ref" :
-      tx.tx_type === "withdraw" ? "withdraw" : "profit"
-    );
+    var type = tx.tx_type || tx.kind || "";
     var title = "";
     var sub = "";
-    if (kind === "bonus") {
+
+    if (type === "welcome_bonus" || type === "bonus") {
       title = dict.tx_bonus_title;
       sub = tx.note || dict.tx_bonus_sub;
-    } else if (kind === "profit") {
+    } else if (type === "trade_profit" || type === "profit") {
       title = dict.tx_profit_title;
-      sub = tx.note || (dict.tx_profit_sub + (tx.rate ? " (+" + tx.rate + "%)" : ""));
-    } else if (kind === "ref") {
+      sub = tx.note || dict.tx_profit_sub;
+    } else if (type === "referral_commission" || type === "ref") {
       title = dict.tx_ref_title;
       sub = tx.note || dict.tx_ref_sub;
+    } else if (type === "admin_credit") {
+      title = dict.tx_admin_title;
+      sub = tx.note || dict.tx_admin_sub;
+    } else if (type === "mass_credit") {
+      title = dict.tx_mass_title;
+      sub = tx.note || dict.tx_mass_sub;
+    } else if (type === "deposit") {
+      title = dict.tx_deposit_title;
+      sub = tx.note || dict.tx_deposit_sub;
     } else {
       title = dict.tx_withdraw_title;
-      var st = tx.status === "pending" ? "Pendiente Admin" : (tx.status || dict.tx_withdraw_sub);
-      sub = (tx.network || tx.net ? (tx.network || tx.net) + " • " : "") + st;
+      var stLabel = dict.tx_withdraw_sub;
+      if (tx.status === "pending") stLabel = dict.status_pending;
+      else if (tx.status === "completed") stLabel = dict.status_completed;
+      else if (tx.status === "rejected") stLabel = dict.status_rejected;
+      sub = (tx.network || tx.net ? (tx.network || tx.net) + " • " : "") + stLabel;
     }
-    var dateStr = tx.dateKind === "today" ? dict.date_today : dict.date_now;
-    return { title: title, sub: sub, date: dateStr };
+
+    return {
+      title: title,
+      sub: sub,
+      date: formatTxDate(tx.created_at, dict)
+    };
   }
 
   function renderAll() {
@@ -661,7 +759,7 @@
     var tot = Number(u.bonus) + Number(u.withdrawable);
 
     setText("user-username", u.name);
-    setText("user-id", String(u.id));
+    setText("user-id", u.id ? String(u.id) : "---");
     renderUserPhoto();
 
     setText("home-total-balance", fmt(tot));
@@ -672,7 +770,12 @@
     setText("wallet-bonus-inline", fmt(u.bonus));
 
     setHtml("withdraw-available-balance", fmt(u.withdrawable) + " <small>USDT</small>");
-    setText("home-ops-count", String(u.ops));
+
+    var opsLabel = String(u.ops);
+    if (Number(u.totalAvailableOps) > Number(u.ops)) {
+      opsLabel = String(u.ops) + " (" + String(u.totalAvailableOps) + ")";
+    }
+    setText("home-ops-count", opsLabel);
 
     setHtml("ref-earnings", "$ " + Number(u.refEarnings).toFixed(2) + " <small>USDT</small>");
     setText("ref-count", String(u.referrals));
@@ -682,32 +785,37 @@
 
     var txBox = byId("tx-list");
     if (txBox) {
-      var txHtml = "";
-      for (var i = 0; i < state.txs.length; i++) {
-        var tx = state.txs[i];
-        var meta = formatTxItem(tx, dict);
-        var ok = Number(tx.amount) >= 0;
-        txHtml +=
-          '<div class="tx-item">' +
-          '<div class="tx-left">' +
-          '<div class="tx-icon ' + (ok ? "green" : "") + '">' +
-          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + (ok ? "#00E676" : "#00E5FF") + '" stroke-width="2.2">' +
-          (ok ? '<path d="M12 5v14M5 12l7 7 7-7"/>' : '<path d="M12 19V5M5 12l7-7 7-7"/>') +
-          "</svg></div>" +
-          '<div><div class="tx-title">' + meta.title + '</div><div class="tx-sub">' + meta.sub + "</div></div>" +
-          "</div>" +
-          '<div class="tx-right">' +
-          '<div class="tx-amount ' + (ok ? "text-green" : "text-danger") + '">' + (ok ? "+ " : "- ") + Math.abs(Number(tx.amount)).toFixed(2) + " USDT</div>" +
-          '<div class="tx-date">' + meta.date + "</div>" +
-          "</div></div>";
+      if (!state.txs.length) {
+        txBox.innerHTML = '<div class="tx-item"><div class="tx-sub">' + escapeHtml(dict.empty_txs) + "</div></div>";
+      } else {
+        var txHtml = "";
+        for (var i = 0; i < state.txs.length; i++) {
+          var tx = state.txs[i];
+          var meta = formatTxItem(tx, dict);
+          var ok = Number(tx.amount) >= 0;
+          txHtml +=
+            '<div class="tx-item">' +
+            '<div class="tx-left">' +
+            '<div class="tx-icon ' + (ok ? "green" : "") + '">' +
+            '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + (ok ? "#00E676" : "#00E5FF") + '" stroke-width="2.2">' +
+            (ok ? '<path d="M12 5v14M5 12l7 7 7-7"/>' : '<path d="M12 19V5M5 12l7-7 7-7"/>') +
+            "</svg></div>" +
+            '<div><div class="tx-title">' + escapeHtml(meta.title) + '</div><div class="tx-sub">' + escapeHtml(meta.sub) + "</div></div>" +
+            "</div>" +
+            '<div class="tx-right">' +
+            '<div class="tx-amount ' + (ok ? "text-green" : "text-danger") + '">' + (ok ? "+ " : "- ") + Math.abs(Number(tx.amount)).toFixed(2) + " USDT</div>" +
+            '<div class="tx-date">' + escapeHtml(meta.date) + "</div>" +
+            "</div></div>";
+        }
+        txBox.innerHTML = txHtml;
       }
-      txBox.innerHTML = txHtml;
     }
 
     var pod = byId("podium-container");
     var rList = byId("ranking-list");
     if (pod && rList) {
-      var top3 = state.leaders.slice(0, 3);
+      var top10 = state.leaders.slice(0, 10);
+      var top3 = top10.slice(0, 3);
       var order = [
         { idx: 1, tag: "#2", cls: "rank-2" },
         { idx: 0, tag: "#1", cls: "rank-1" },
@@ -720,25 +828,30 @@
         podHtml +=
           '<div class="podium-col ' + item.cls + '">' +
           '<span class="podium-medal">' + item.tag + "</span>" +
-          '<div class="podium-name">' + pl.name + "</div>" +
+          '<div class="podium-name">' + escapeHtml(pl.name) + "</div>" +
           '<div class="podium-profit">$' + Number(pl.profit).toFixed(2) + "</div>" +
           "</div>";
       }
       pod.innerHTML = podHtml;
 
       var listHtml = "";
-      for (var k = 3; k < state.leaders.length; k++) {
-        var row = state.leaders[k];
-        listHtml +=
-          '<div class="rank-row">' +
-          '<div class="rank-left"><span class="rank-pos">#' + (k + 1) + "</span><strong>" + row.name + "</strong></div>" +
-          '<span class="text-green"><strong>+$' + Number(row.profit).toFixed(2) + "</strong></span>" +
-          "</div>";
+      if (!top10.length) {
+        listHtml += '<div class="rank-row"><span class="tx-sub">' + escapeHtml(dict.empty_ranking) + "</span></div>";
+      } else {
+        for (var k = 3; k < top10.length; k++) {
+          var row = top10[k];
+          listHtml +=
+            '<div class="rank-row">' +
+            '<div class="rank-left"><span class="rank-pos">#' + (k + 1) + "</span><strong>" + escapeHtml(row.name) + "</strong></div>" +
+            '<span class="text-green"><strong>+$' + Number(row.profit).toFixed(2) + "</strong></span>" +
+            "</div>";
+        }
       }
+
       listHtml +=
         '<div class="rank-row me">' +
-        '<div class="rank-left"><span class="rank-pos text-cyan">' + dict.nav_home.toUpperCase().slice(0, 2) + "</span><strong>" + u.name + "</strong></div>" +
-        '<span class="text-cyan"><strong>+$' + Number(u.withdrawable).toFixed(2) + "</strong></span>" +
+        '<div class="rank-left"><span class="rank-pos text-cyan">#' + Number(u.userRank || 1) + "</span><strong>" + escapeHtml(u.name) + "</strong></div>" +
+        '<span class="text-cyan"><strong>+$' + Number(u.tradingProfit || 0).toFixed(2) + "</strong></span>" +
         "</div>";
       rList.innerHTML = listHtml;
     }
@@ -854,11 +967,6 @@
     var addr = addrEl ? addrEl.value.trim() : "";
     var amt = amtEl ? parseFloat(amtEl.value) : 0;
 
-    if (addr.length < 12) {
-      showToast(dict.invalid_addr_err, true);
-      return;
-    }
-
     if (isNaN(amt) || amt < 3) {
       showToast(dict.min_withdraw_err, true);
       return;
@@ -866,6 +974,11 @@
 
     if (!state.user.hasDeposited) {
       showToast(dict.no_deposit, true);
+      return;
+    }
+
+    if (addr.length < 8) {
+      showToast(dict.invalid_addr_err, true);
       return;
     }
 
