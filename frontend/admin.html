@@ -88,9 +88,9 @@
       <!-- BUSCADOR POR @, BANEO Y ACREDITAR DEPÓSITO -->
       <div class="box">
         <h2>1. Buscar por @ / Banear / Acreditar Depósito</h2>
-        <label for="searchAt">Buscar usuario por @username</label>
+        <label for="searchAt">Buscar usuario por @username o ID</label>
         <div class="row" style="margin-top: 0;">
-          <input id="searchAt" type="text" placeholder="@nombre_usuario" />
+          <input id="searchAt" type="text" placeholder="@nombre_usuario o ID" />
           <button class="secondary" onclick="findUserByAt()">Buscar</button>
         </div>
 
@@ -103,7 +103,7 @@
       <div class="box">
         <h2>2. Saldo Retirable (Individual y Masivo)</h2>
 
-        <label for="singleUserAt">Usuario (@username o ID)</label>
+        <label for="singleUserAt">Usuario (@username o ID) — Historial: "Ganancias de trading"</label>
         <input id="singleUserAt" type="text" placeholder="@usuario o 123456789" />
 
         <label for="singleAmount">Monto a agregar al saldo retirable (USDT)</label>
@@ -114,7 +114,7 @@
 
         <hr style="border: 0; border-top: 1px solid #263248; margin: 12px 0;" />
 
-        <label for="massAmount">Saldo masivo: cantidad fija para TODOS los usuarios (USDT)</label>
+        <label for="massAmount">Saldo masivo para TODOS — Historial: "Premio a ganador del sorteo"</label>
         <div class="row" style="margin-top: 0;">
           <input id="massAmount" type="number" step="0.01" placeholder="5.00" />
           <button class="warn" onclick="addMassBalance()">Aplicar a todos</button>
@@ -124,7 +124,7 @@
 
     <!-- RETIROS PENDIENTES -->
     <div class="box">
-      <h2>3. Solicitudes de Retiro (pasan aquí al cumplir mínimo de 3 y depósito acreditado)</h2>
+      <h2>3. Solicitudes de Retiro (Mínimo 3 USDT y depósito acreditado)</h2>
       <div style="overflow-x: auto;">
         <table>
           <thead>
@@ -195,18 +195,18 @@
 
     <!-- USUARIOS FALSOS EN EL RANKING -->
     <div class="box">
-      <h2>5. Usuarios Falsos en el Ranking (Controlables + Acreditar Saldo)</h2>
+      <h2>5. Usuarios Ficticios en el Ranking (Nombre visible + Saldo en Ranking)</h2>
       <div class="grid-3">
         <div>
-          <label for="fakeUsername">Alias / @usuario falso en ranking</label>
-          <input id="fakeUsername" type="text" placeholder="@whale_pro" />
+          <label for="fakeUsername">Nombre visible en ranking (sin @)</label>
+          <input id="fakeUsername" type="text" placeholder="Alejandro V." />
         </div>
         <div>
-          <label for="fakeBalance">Saldo inicial / a acreditar (USDT)</label>
+          <label for="fakeBalance">Ganancia en ranking (USDT)</label>
           <input id="fakeBalance" type="number" step="0.01" placeholder="250.00" />
         </div>
         <div style="align-self: flex-end;">
-          <button class="secondary" onclick="createOrCreditFakeUser()">Guardar / Acreditar en Ranking</button>
+          <button class="secondary" onclick="createOrCreditFakeUser()">Guardar / Actualizar en Ranking</button>
         </div>
       </div>
 
@@ -215,14 +215,14 @@
           <thead>
             <tr>
               <th>ID</th>
-              <th>Usuario Ranking (@)</th>
-              <th>Saldo Ranking (USDT)</th>
+              <th>Nombre en Ranking</th>
+              <th>Ganancia Ranking (USDT)</th>
               <th>Acreditar más saldo</th>
               <th>Eliminar</th>
             </tr>
           </thead>
           <tbody id="fakeRankingTable">
-            <tr><td colspan="5" style="color: #9fb0c7;">Sin usuarios falsos cargados.</td></tr>
+            <tr><td colspan="5" style="color: #9fb0c7;">Sin usuarios ficticios cargados.</td></tr>
           </tbody>
         </table>
       </div>
@@ -247,14 +247,17 @@
       const v = document.getElementById("adminSecret").value.trim();
       localStorage.setItem("flux_admin_secret", v);
       logMsg("Clave de administrador guardada.");
+      refreshAll();
     }
 
     async function req(path, method = "GET", body = null) {
       const secret = getSecret();
       const opts = {
         method,
+        cache: "no-store",
         headers: {
           "Content-Type": "application/json",
+          "Cache-Control": "no-cache",
           ...(secret ? { "X-Admin-Secret": secret } : {}),
         },
       };
@@ -273,23 +276,23 @@
         document.getElementById("totalUsers").textContent = stats.total_users ?? 0;
         document.getElementById("activeUsers").textContent = stats.active_users ?? 0;
         document.getElementById("bannedUsers").textContent = stats.banned_users ?? 0;
-        logMsg("Estadísticas de usuarios actualizadas.");
+        logMsg("Estadísticas actualizadas.");
       } catch (e) {
-        logMsg(`Stats pendiente de API: ${e.message}`);
+        logMsg(`Error cargando stats: ${e.message}`);
       }
 
       try {
         const w = await req("/withdrawals");
         renderWithdrawals(Array.isArray(w) ? w : (w.items || []));
       } catch (e) {
-        logMsg(`Retiros pendiente de API: ${e.message}`);
+        logMsg(`Error cargando retiros: ${e.message}`);
       }
 
       try {
         const f = await req("/ranking/fake-users");
         renderFakeRanking(Array.isArray(f) ? f : (f.items || []));
       } catch (e) {
-        logMsg(`Ranking falso pendiente de API: ${e.message}`);
+        logMsg(`Error cargando ranking ficticio: ${e.message}`);
       }
     }
 
@@ -299,13 +302,13 @@
 
     async function findUserByAt() {
       const clean = normalizeAt(document.getElementById("searchAt").value);
-      if (!clean) return logMsg("Escribe un @username para buscar.");
+      if (!clean) return logMsg("Escribe un @username o ID para buscar.");
       try {
         const u = await req(`/users/by-username?username=${encodeURIComponent(clean)}`);
         renderFoundUser(u);
-        logMsg(`Usuario encontrado: @${u.username || clean}`);
+        logMsg(`Usuario encontrado: ${u.first_name || ""} (@${u.username || clean})`);
       } catch (e) {
-        logMsg(`Error buscando @${clean}: ${e.message}`);
+        logMsg(`Error buscando ${clean}: ${e.message}`);
       }
     }
 
@@ -314,7 +317,7 @@
       const isBanned = Boolean(u.is_banned);
       const depOk = Boolean(u.deposit_credited);
       document.getElementById("foundUserBox").innerHTML = `
-        <div><strong>@${uname}</strong> | ID: <code>${u.telegram_id ?? u.id}</code> | Idioma: <strong>${(u.lang || "es").toUpperCase()}</strong></div>
+        <div><strong>${u.first_name || "Usuario"}</strong> (@${uname}) | ID: <code>${u.telegram_id ?? u.id}</code> | Idioma: <strong>${(u.lang || "es").toUpperCase()}</strong></div>
         <div style="margin-top: 4px;">Saldo retirable: <strong>${u.withdrawable_balance ?? 0} USDT</strong> | Depósito acreditado: <strong>${depOk ? "SÍ" : "NO"}</strong> | Estado: <strong>${isBanned ? "BANEADO" : "ACTIVO"}</strong></div>
         <div class="row">
           <button class="${isBanned ? "" : "danger"}" onclick="setBan('${u.telegram_id ?? u.id}', ${!isBanned})">
@@ -341,7 +344,7 @@
     async function creditDeposit(userId, credited) {
       try {
         await req(`/users/${encodeURIComponent(userId)}/deposit-credit`, "POST", { credited });
-        logMsg(`Depósito ${credited ? "ACREDITADO" : "REMOVIDO"} para usuario ${userId}.`);
+        logMsg(`Depósito ${credited ? "ACREDITADO (marca guardada en historial)" : "REMOVIDO"} para usuario ${userId}.`);
         findUserByAt();
       } catch (e) {
         logMsg(`Error acreditando depósito: ${e.message}`);
@@ -355,8 +358,9 @@
         return logMsg("Indica usuario y monto mayor a 0.");
       }
       try {
-        await req("/balance/add-user", "POST", { user, amount });
-        logMsg(`Agregados ${amount} USDT de saldo retirable a ${user}.`);
+        await req("/balance/add-user", "POST", { user, amount, note: "Ganancias de trading" });
+        logMsg(`Agregados ${amount} USDT a ${user} (Historial: Ganancias de trading).`);
+        document.getElementById("singleAmount").value = "";
       } catch (e) {
         logMsg(`Error agregando saldo individual: ${e.message}`);
       }
@@ -368,8 +372,9 @@
         return logMsg("Indica una cantidad fija válida para el saldo masivo.");
       }
       try {
-        const res = await req("/balance/add-mass", "POST", { amount });
-        logMsg(`Saldo masivo aplicado: +${amount} USDT a todos los usuarios. (${res.affected ?? ""})`);
+        const res = await req("/balance/add-mass", "POST", { amount, note: "Premio a ganador del sorteo" });
+        logMsg(`Saldo masivo aplicado: +${amount} USDT a ${res.affected ?? 0} usuarios (Historial: Premio a ganador del sorteo).`);
+        document.getElementById("massAmount").value = "";
       } catch (e) {
         logMsg(`Error en saldo masivo: ${e.message}`);
       }
@@ -386,7 +391,7 @@
           <td>${item.id}</td>
           <td>@${item.username || item.telegram_id}</td>
           <td>${item.amount} USDT</td>
-          <td>${item.wallet || "-"}</td>
+          <td>${item.wallet || "-"} (${item.network || ""})</td>
           <td>${item.deposit_credited ? "SÍ" : "NO"}</td>
           <td>${item.status}</td>
           <td>
@@ -424,38 +429,48 @@
       }
       try {
         const res = await req("/broadcast/multilang", "POST", payload);
-        logMsg(`Broadcast enviado. Enviados: ${res.sent ?? "OK"} | Pausa: ${payload.delay_seconds}s.`);
+        if (!res.bot_token_configured) {
+          logMsg("⚠️ ADVERTENCIA: BOT_TOKEN no está configurado en el servidor; los mensajes no saldrán hasta poner BOT_TOKEN en .env.");
+        } else {
+          logMsg(`Broadcast #${res.broadcast_id} iniciado para ${res.queued_recipients ?? res.sent ?? 0} usuarios (pausa ${payload.delay_seconds}s).`);
+        }
       } catch (e) {
         logMsg(`Error enviando broadcast: ${e.message}`);
       }
     }
 
     async function createOrCreditFakeUser() {
-      const username = normalizeAt(document.getElementById("fakeUsername").value);
+      const displayName = normalizeAt(document.getElementById("fakeUsername").value);
       const balance = parseFloat(document.getElementById("fakeBalance").value);
-      if (!username || isNaN(balance)) {
-        return logMsg("Indica @usuario falso y saldo en USDT.");
+      if (!displayName || isNaN(balance) || balance < 0) {
+        return logMsg("Indica el nombre visible para el ranking y el monto en USDT.");
       }
       try {
-        await req("/ranking/fake-users", "POST", { username, balance });
-        logMsg(`Ranking falso actualizado: @${username} con ${balance} USDT.`);
+        await req("/ranking/fake-users", "POST", {
+          username: displayName,
+          display_name: displayName,
+          balance: balance
+        });
+        logMsg(`Ranking ficticio guardado: ${displayName} con ${balance} USDT.`);
+        document.getElementById("fakeUsername").value = "";
+        document.getElementById("fakeBalance").value = "";
         refreshAll();
       } catch (e) {
-        logMsg(`Error en ranking falso: ${e.message}`);
+        logMsg(`Error guardando usuario ficticio en ranking: ${e.message}`);
       }
     }
 
     function renderFakeRanking(items) {
       const tbody = document.getElementById("fakeRankingTable");
       if (!items.length) {
-        tbody.innerHTML = `<tr><td colspan="5" style="color: #9fb0c7;">No hay usuarios falsos en el ranking.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="color: #9fb0c7;">No hay usuarios ficticios en el ranking.</td></tr>`;
         return;
       }
       tbody.innerHTML = items.map(u => `
         <tr>
           <td>${u.id}</td>
-          <td>@${u.username}</td>
-          <td id="fake-bal-${u.id}">${u.balance} USDT</td>
+          <td>${u.display_name || u.username}</td>
+          <td id="fake-bal-${u.id}">${Number(u.balance).toFixed(2)} USDT</td>
           <td>
             <input id="fake-add-${u.id}" type="number" step="0.01" placeholder="+USDT" style="width: 90px; display: inline-block;" />
             <button onclick="addFakeUserBalance('${u.id}')">+ Saldo</button>
@@ -469,13 +484,13 @@
 
     async function addFakeUserBalance(id) {
       const addVal = parseFloat(document.getElementById(`fake-add-${id}`).value);
-      if (isNaN(addVal) || addVal === 0) return logMsg("Ingresa un monto válido para acreditar al usuario falso.");
+      if (isNaN(addVal) || addVal === 0) return logMsg("Ingresa un monto válido para acreditar al usuario ficticio.");
       try {
         await req(`/ranking/fake-users/${encodeURIComponent(id)}/credit`, "POST", { amount: addVal });
-        logMsg(`Acreditados ${addVal} USDT al usuario falso ID ${id}.`);
+        logMsg(`Acreditados ${addVal} USDT al usuario ficticio ID ${id}.`);
         refreshAll();
       } catch (e) {
-        logMsg(`Error acreditando saldo falso: ${e.message}`);
+        logMsg(`Error acreditando saldo ficticio: ${e.message}`);
       }
     }
 
