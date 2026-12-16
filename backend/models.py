@@ -9,6 +9,7 @@ from sqlalchemy import (
     Date,
     ForeignKey,
     Text,
+    CheckConstraint,
     func,
 )
 from sqlalchemy.orm import relationship
@@ -20,7 +21,7 @@ class User(Base):
 
     id = Column(BigInteger, primary_key=True, index=True)
     telegram_id = Column(BigInteger, unique=True, index=True, nullable=False)
-    username = Column(String(64), nullable=True)
+    username = Column(String(64), index=True, nullable=True)
     first_name = Column(String(128), nullable=False, default="Usuario")
     photo_url = Column(Text, nullable=True)
     lang = Column(String(4), nullable=False, default="es")
@@ -40,7 +41,7 @@ class User(Base):
     ops_used_today = Column(Integer, nullable=False, default=0)
     daily_ops_cap = Column(Integer, nullable=False, default=5)
     last_daily_op_at = Column(DateTime(timezone=True), nullable=True)
-    last_ops_reset_date = Column(Date, nullable=False, default=func.current_date())
+    last_ops_reset_date = Column(Date, nullable=True)
 
     is_banned = Column(Boolean, nullable=False, default=False)
     banned_at = Column(DateTime(timezone=True), nullable=True)
@@ -113,6 +114,9 @@ class Broadcast(Base):
 
 class RankingFakeUser(Base):
     __tablename__ = "ranking_fake_users"
+    __table_args__ = (
+        CheckConstraint("balance >= 0", name="ck_ranking_fake_balance_nonneg"),
+    )
 
     id = Column(BigInteger, primary_key=True, index=True)
     display_name = Column(String(128), nullable=False)
