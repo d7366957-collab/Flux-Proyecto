@@ -548,6 +548,22 @@
       .catch(function () { return null; });
   }
 
+  function persistLangToBackend(code) {
+    if (!state.user.id) return;
+    fetch(API_BASE + "/user/lang", {
+      method: "POST",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-cache"
+      },
+      body: JSON.stringify({
+        telegram_id: state.user.id,
+        lang: code
+      })
+    }).catch(function () {});
+  }
+
   function renderUserPhoto() {
     var img = byId("user-avatar") || byId("user-photo") || byId("profile-avatar");
     var fallback = byId("user-avatar-fallback");
@@ -616,10 +632,14 @@
     if (cont) cont.scrollTop = 0;
   }
 
-  function applyLang(code) {
+  function applyLang(code, syncRemote) {
     if (!I18N[code]) return;
+    var shouldSync = (syncRemote !== false);
     state.lang = code;
     try { localStorage.setItem(LANG_STORAGE_KEY, code); } catch (e) {}
+    if (shouldSync) {
+      persistLangToBackend(code);
+    }
     var dict = I18N[code];
 
     setText("current-lang-label", code.toUpperCase());
@@ -1204,7 +1224,7 @@
     }
 
     wireEvents();
-    applyLang(state.lang);
+    applyLang(state.lang, false);
     renderAll();
     openView("home");
     syncWithBackend();
