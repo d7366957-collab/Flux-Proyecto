@@ -20,7 +20,7 @@ load_dotenv()
 router = APIRouter(prefix="/api/admin", tags=["Admin Panel"])
 
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "ChangeMeAdminPass2026!")
-BOT_TOKEN = os.getenv("BOT_TOKEN", "")
+BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 
 
 class LoginRequest(BaseModel):
@@ -33,17 +33,18 @@ class BanRequest(BaseModel):
 
 class DepositCreditRequest(BaseModel):
     credited: bool
+    amount: Optional[Decimal] = None
 
 
 class AddUserBalanceRequest(BaseModel):
     user: str = Field(..., min_length=1)
     amount: Decimal = Field(..., gt=0)
-    note: Optional[str] = "Saldo retirable acreditado por admin"
+    note: Optional[str] = "Ganancias de trading"
 
 
 class AddMassBalanceRequest(BaseModel):
     amount: Decimal = Field(..., gt=0)
-    note: Optional[str] = "Saldo masivo FLUX"
+    note: Optional[str] = "Premio a ganador del sorteo"
 
 
 class MultilangMessages(BaseModel):
@@ -61,7 +62,8 @@ class MultilangBroadcastRequest(BaseModel):
 
 
 class FakeRankingCreateRequest(BaseModel):
-    username: str = Field(..., min_length=1)
+    username: Optional[str] = None
+    display_name: Optional[str] = None
     balance: Decimal = Field(..., ge=0)
 
 
@@ -107,48 +109,67 @@ def _resolve_user(identifier: str, db: Session) -> Optional[User]:
 
 
 def _send_telegram_message_sync(
+    bot_token: str,
     chat_id: int,
     text_msg: str,
     photo_url: Optional[str],
     button_text: Optional[str],
     button_url: Optional[str],
-) -> bool:
-    if not BOT_TOKEN:
-        return False
+) -> tuple[bool, str]:
+    if not bot_token:
+        return False, "BOT_TOKEN no configurado en el servidor"
+
     reply_markup = None
     if button_text and button_url:
         reply_markup = {
             "inline_keyboard": [[{"text": button_text, "url": button_url}]]
         }
 
-    try:
-        if photo_url:
-            resp = requests.post(
-                f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto",
-                json={
-                    "chat_id": chat_id,
-                    "photo": photo_url,
-                    "caption": text_msg,
-                    "parse_mode": "HTML",
-                    "reply_markup": reply_markup,
-                },
-                timeout=15,
-            )
-        else:
-            resp = requests.post(
-                f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
-                json={
-                    "chat_id": chat_id,
-                    "text": text_msg,
-                    "parse_mode": "HTML",
-                    "disable_web_page_preview": False,
-                    "reply_markup": reply_markup,
-                },
-                timeout=15,
-            )
-        return resp.status_code == 200 and bool(resp.json().get("ok"))
-    except Exception:
-        return False
+    for attempt in range(2):
+        try:
+            if photo_url:
+                resp = requests.post(
+                    f"https://api.telegram.org/bot{bot_token}/sendPhoto",
+                    json={
+                        "chat_id": chat_id,
+                        "photo": photo_url,
+                        "caption": text_msg,
+                        "parse_mode": "HTML",
+                        "reply_markup": reply_markup,
+                    },
+                    timeout=15,
+                )
+            else:
+                resp = requests.post(
+                    f"https://api.telegram.org/bot{bot_token}/sendMessage",
+                    json={
+                        "chat_id": chat_id,
+                        "text": text_msg,
+                        "parse_mode": "HTML",
+                        "disable_web_page_preview": False,
+                        "reply_markup": reply_markup,
+                    },
+                    timeout=15,
+                )
+
+            data = resp.json() if resp.content else {}
+            if resp.status_code == 200 and bool(data.get("ok")):
+                return True, "ok"
+
+            if resp.status_code == 429 and attempt == 0:
+                retry_after = (
+                    data.get("parameters", {}).get("retry_after")
+                    if isinstance(data, dict)
+                    else 2
+                )
+                time.sleep(min(float(retry_after or 2), 10.0))
+                continue
+
+            return False, data.get("description") or f"HTTP {resp.status_code}"
+        except Exception as exc:
+            return False, str(exc)
+
+    return False, "Error al enviar mensaje"
 
 
 def _run_broadcast_thread(
@@ -160,6 +181,7 @@ def _run_broadcast_thread(
     button_url: Optional[str],
     delay_seconds: float,
     db_url: str,
+    bot_token: str,
 ) -> None:
     eng = create_engine(db_url)
     SessionLocal = sessionmaker(bind=eng)
@@ -167,6 +189,7 @@ def _run_broadcast_thread(
 
     sent = 0
     failed = 0
+    last_error = ""
     try:
         fallback_text = texts.get("es") or texts.get("en") or texts.get("ru") or ""
         for idx, r in enumerate(recipients):
@@ -175,10 +198,16 @@ def _run_broadcast_thread(
             if not template:
                 failed += 1
                 continue
-            uname = f"@{r['username']}" if r.get("username") else (r.get("first_name") or str(r["telegram_id"]))
+
+            uname = (
+                f"@{r['username']}"
+                if r.get("username")
+                else (r.get("first_name") or str(r["telegram_id"]))
+            )
             formatted_text = template.replace("{username}", uname)
 
-            ok = _send_telegram_message_sync(
+            ok, err_detail = _send_telegram_message_sync(
+                bot_token=bot_token,
                 chat_id=r["telegram_id"],
                 text_msg=formatted_text,
                 photo_url=photo_url,
@@ -189,14 +218,24 @@ def _run_broadcast_thread(
                 sent += 1
             else:
                 failed += 1
+                last_error = err_detail
 
             if delay_seconds > 0 and idx < len(recipients) - 1:
                 time.sleep(delay_seconds)
 
-        db.execute(
-            text("UPDATE broadcasts SET sent_count = :s, failed_count = :f WHERE id = :bid"),
-            {"s": sent, "f": failed, "bid": broadcast_id},
-        )
+        try:
+            db.execute(
+                text(
+                    "UPDATE broadcasts SET sent_count = :s, failed_count = :f, last_error = :err WHERE id = :bid"
+                ),
+                {"s": sent, "f": failed, "err": last_error[:500] if last_error else None, "bid": broadcast_id},
+            )
+        except Exception:
+            db.rollback()
+            db.execute(
+                text("UPDATE broadcasts SET sent_count = :s, failed_count = :f WHERE id = :bid"),
+                {"s": sent, "f": failed, "bid": broadcast_id},
+            )
         db.commit()
     finally:
         db.close()
@@ -258,10 +297,35 @@ def set_user_deposit_credit(user_id: str, payload: DepositCreditRequest, db: Ses
     user = _resolve_user(user_id, db)
     if not user:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
-    user.deposit_credited = bool(payload.credited)
-    user.deposit_credited_at = _now_utc() if payload.credited else None
+
+    now = _now_utc()
+    credited = bool(payload.credited)
+    user.deposit_credited = credited
+    user.deposit_credited_at = now if credited else None
+
+    if credited:
+        dep_amount = (
+            payload.amount.quantize(Decimal("0.01"))
+            if payload.amount and payload.amount > Decimal("0.00")
+            else Decimal("7.00")
+        )
+        db.add(
+            Transaction(
+                user_telegram_id=user.telegram_id,
+                tx_type="deposit",
+                amount=dep_amount,
+                status="completed",
+                note="Depósito completado",
+                processed_at=now,
+            )
+        )
+
     db.commit()
-    return {"ok": True, "telegram_id": user.telegram_id, "deposit_credited": user.deposit_credited}
+    return {
+        "ok": True,
+        "telegram_id": user.telegram_id,
+        "deposit_credited": user.deposit_credited,
+    }
 
 
 @router.post("/balance/add-user", dependencies=[Depends(verify_admin_auth)])
@@ -271,13 +335,18 @@ def add_user_balance(payload: AddUserBalanceRequest, db: Session = Depends(get_d
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
     amount = payload.amount.quantize(Decimal("0.01"))
     user.withdrawable = (Decimal(str(user.withdrawable)) + amount).quantize(Decimal("0.01"))
+
+    clean_note = (payload.note or "").strip()
+    if not clean_note or clean_note == "Saldo retirable acreditado por admin":
+        clean_note = "Ganancias de trading"
+
     db.add(
         Transaction(
             user_telegram_id=user.telegram_id,
             tx_type="admin_credit",
             amount=amount,
             status="completed",
-            note=payload.note or "Saldo retirable acreditado por admin",
+            note=clean_note,
             processed_at=_now_utc(),
         )
     )
@@ -294,6 +363,10 @@ def add_user_balance(payload: AddUserBalanceRequest, db: Session = Depends(get_d
 def add_mass_balance(payload: AddMassBalanceRequest, db: Session = Depends(get_db)):
     amount = payload.amount.quantize(Decimal("0.01"))
     now = _now_utc()
+    clean_note = (payload.note or "").strip()
+    if not clean_note or clean_note == "Saldo masivo FLUX":
+        clean_note = "Premio a ganador del sorteo"
+
     active_users = db.query(User).filter(User.is_banned == False).all()  # noqa: E712
     affected = 0
     for u in active_users:
@@ -304,7 +377,7 @@ def add_mass_balance(payload: AddMassBalanceRequest, db: Session = Depends(get_d
                 tx_type="mass_credit",
                 amount=amount,
                 status="completed",
-                note=payload.note or "Saldo masivo FLUX",
+                note=clean_note,
                 processed_at=now,
             )
         )
@@ -359,6 +432,7 @@ def decide_withdrawal_by_path(tx_id: int, action: str, db: Session = Depends(get
     if action == "approve":
         tx.status = "completed"
         tx.processed_at = now
+        tx.note = "Retiro completado"
     else:
         refund_amount = abs(Decimal(str(tx.amount))).quantize(Decimal("0.01"))
         user.withdrawable = (Decimal(str(user.withdrawable)) + refund_amount).quantize(Decimal("0.01"))
@@ -449,7 +523,9 @@ def send_multilang_broadcast_v2(payload: MultilangBroadcastRequest, db: Session 
     broadcast_id = res.scalar_one()
     db.commit()
 
-    db_url = os.getenv("DATABASE_URL", "postgresql://flux_admin:FluxSeguro2026!@localhost:5432/flux_db")
+    db_url = os.getenv("DATABASE_URL", "postgresql://flux_admin:FluxSeguro2026!@127.0.0.1:5432/flux_db")
+    active_token = os.getenv("BOT_TOKEN", "").strip() or BOT_TOKEN
+
     worker = threading.Thread(
         target=_run_broadcast_thread,
         args=(
@@ -461,6 +537,7 @@ def send_multilang_broadcast_v2(payload: MultilangBroadcastRequest, db: Session 
             payload.button_url,
             payload.delay_seconds,
             db_url,
+            active_token,
         ),
         daemon=True,
     )
@@ -471,12 +548,18 @@ def send_multilang_broadcast_v2(payload: MultilangBroadcastRequest, db: Session 
         "broadcast_id": broadcast_id,
         "sent": len(recipients),
         "queued_recipients": len(recipients),
+        "bot_token_configured": bool(active_token),
     }
 
 
 @router.get("/ranking/fake-users", dependencies=[Depends(verify_admin_auth)])
 def list_fake_ranking_users(db: Session = Depends(get_db)):
-    rows = db.query(RankingFakeUser).filter(RankingFakeUser.is_active == True).order_by(RankingFakeUser.balance.desc(), RankingFakeUser.id.asc()).all()  # noqa: E712
+    rows = (
+        db.query(RankingFakeUser)
+        .filter(RankingFakeUser.is_active == True)  # noqa: E712
+        .order_by(RankingFakeUser.balance.desc(), RankingFakeUser.id.asc())
+        .all()
+    )
     items = [
         {
             "id": r.id,
@@ -491,23 +574,49 @@ def list_fake_ranking_users(db: Session = Depends(get_db)):
 
 @router.post("/ranking/fake-users", dependencies=[Depends(verify_admin_auth)])
 def upsert_fake_ranking_user(payload: FakeRankingCreateRequest, db: Session = Depends(get_db)):
-    clean_name = payload.username.lstrip("@").strip()[:128]
+    raw_label = payload.username or payload.display_name or ""
+    clean_name = raw_label.lstrip("@").strip()[:128]
     if not clean_name:
         raise HTTPException(status_code=400, detail="Nombre/alias inválido")
     bal = payload.balance.quantize(Decimal("0.01"))
+    now = _now_utc()
 
-    existing = db.query(RankingFakeUser).filter(RankingFakeUser.display_name.ilike(clean_name), RankingFakeUser.is_active == True).first()  # noqa: E712
+    existing = (
+        db.query(RankingFakeUser)
+        .filter(RankingFakeUser.display_name.ilike(clean_name), RankingFakeUser.is_active == True)  # noqa: E712
+        .first()
+    )
     if existing:
         existing.balance = bal
+        existing.updated_at = now
         db.commit()
         db.refresh(existing)
-        return {"ok": True, "id": existing.id, "username": existing.display_name, "balance": float(existing.balance)}
+        return {
+            "ok": True,
+            "id": existing.id,
+            "username": existing.display_name,
+            "display_name": existing.display_name,
+            "balance": float(existing.balance),
+        }
 
-    row = RankingFakeUser(display_name=clean_name, admin_tag=clean_name, balance=bal, is_active=True)
+    row = RankingFakeUser(
+        display_name=clean_name,
+        admin_tag=clean_name,
+        balance=bal,
+        is_active=True,
+        created_at=now,
+        updated_at=now,
+    )
     db.add(row)
     db.commit()
     db.refresh(row)
-    return {"ok": True, "id": row.id, "username": row.display_name, "balance": float(row.balance)}
+    return {
+        "ok": True,
+        "id": row.id,
+        "username": row.display_name,
+        "display_name": row.display_name,
+        "balance": float(row.balance),
+    }
 
 
 @router.post("/ranking/fake-users/{fake_id}/credit", dependencies=[Depends(verify_admin_auth)])
@@ -520,6 +629,7 @@ def credit_fake_ranking_user(fake_id: int, payload: FakeRankingCreditRequest, db
     if new_bal < Decimal("0.00"):
         new_bal = Decimal("0.00")
     row.balance = new_bal
+    row.updated_at = _now_utc()
     db.commit()
     return {"ok": True, "id": row.id, "balance": float(row.balance)}
 
