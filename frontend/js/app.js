@@ -4,6 +4,7 @@
   var BOT_USERNAME = "flux_ia_bot";
   var SUPPORT_USERNAME = "Flux_Supportt";
   var API_BASE = "/api";
+  var LANG_STORAGE_KEY = "flux_lang_v1";
 
   var WALLETS = {
     BEP20: { address: "0xA426B5f7970135D9651B4523a70c9871F2c03E7b", color: "#F3BA2F", label: "B" },
@@ -435,6 +436,7 @@
     else if (data.withdrawable !== undefined) state.user.withdrawable = Number(data.withdrawable) || 0;
     if (data.ops !== undefined) state.user.ops = Number(data.ops) || 0;
     else if (data.available_ops !== undefined) state.user.ops = Number(data.available_ops) || 0;
+    else if (data.ops_available !== undefined) state.user.ops = Number(data.ops_available) || 0;
     if (data.referrals !== undefined) state.user.referrals = Number(data.referrals) || 0;
     else if (data.referrals_count !== undefined) state.user.referrals = Number(data.referrals_count) || 0;
     if (data.ref_earnings !== undefined) state.user.refEarnings = Number(data.ref_earnings) || 0;
@@ -442,7 +444,9 @@
     if (data.deposit_credited !== undefined) state.user.hasDeposited = Boolean(data.deposit_credited);
     else if (data.has_deposited !== undefined) state.user.hasDeposited = Boolean(data.has_deposited);
     if (Array.isArray(data.txs)) state.txs = data.txs;
+    else if (Array.isArray(data.transactions)) state.txs = data.transactions;
     if (Array.isArray(data.leaders)) state.leaders = data.leaders;
+    else if (Array.isArray(data.ranking)) state.leaders = data.ranking;
   }
 
   function syncWithBackend() {
@@ -457,28 +461,44 @@
       init_data: initData
     };
 
-    fetch(API_BASE + "/session", {
+    return fetch(API_BASE + "/session", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-cache"
+      },
       body: JSON.stringify(payload)
     })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
-        if (!data) return;
+        if (!data) return null;
         applyBackendUser(data.user || data);
         if (Array.isArray(data.ranking)) state.leaders = data.ranking;
         if (Array.isArray(data.transactions)) state.txs = data.transactions;
         renderAll();
+        return data;
       })
-      .catch(function () {});
+      .catch(function () { return null; });
   }
 
   function renderUserPhoto() {
     var img = byId("user-avatar") || byId("user-photo") || byId("profile-avatar");
+    var fallback = byId("user-avatar-fallback");
     if (!img) return;
     if (state.user.photoUrl) {
+      img.onload = function () {
+        img.style.display = "";
+        if (fallback) fallback.style.display = "none";
+      };
+      img.onerror = function () {
+        img.style.display = "none";
+        if (fallback) fallback.style.display = "";
+      };
       img.src = state.user.photoUrl;
-      img.style.display = "";
+    } else {
+      img.style.display = "none";
+      if (fallback) fallback.style.display = "";
     }
   }
 
@@ -533,6 +553,7 @@
   function applyLang(code) {
     if (!I18N[code]) return;
     state.lang = code;
+    try { localStorage.setItem(LANG_STORAGE_KEY, code); } catch (e) {}
     var dict = I18N[code];
 
     setText("current-lang-label", code.toUpperCase());
@@ -608,20 +629,27 @@
   }
 
   function formatTxItem(tx, dict) {
+    var kind = tx.kind || (
+      tx.tx_type === "welcome_bonus" ? "bonus" :
+      tx.tx_type === "trade_profit" ? "profit" :
+      tx.tx_type === "referral_commission" ? "ref" :
+      tx.tx_type === "withdraw" ? "withdraw" : "profit"
+    );
     var title = "";
     var sub = "";
-    if (tx.kind === "bonus") {
+    if (kind === "bonus") {
       title = dict.tx_bonus_title;
-      sub = dict.tx_bonus_sub;
-    } else if (tx.kind === "profit") {
+      sub = tx.note || dict.tx_bonus_sub;
+    } else if (kind === "profit") {
       title = dict.tx_profit_title;
-      sub = dict.tx_profit_sub + (tx.rate ? " (+" + tx.rate + "%)" : "");
-    } else if (tx.kind === "ref") {
+      sub = tx.note || (dict.tx_profit_sub + (tx.rate ? " (+" + tx.rate + "%)" : ""));
+    } else if (kind === "ref") {
       title = dict.tx_ref_title;
-      sub = dict.tx_ref_sub;
+      sub = tx.note || dict.tx_ref_sub;
     } else {
       title = dict.tx_withdraw_title;
-      sub = (tx.net ? tx.net + " • " : "") + (tx.status || dict.tx_withdraw_sub);
+      var st = tx.status === "pending" ? "Pendiente Admin" : (tx.status || dict.tx_withdraw_sub);
+      sub = (tx.network || tx.net ? (tx.network || tx.net) + " • " : "") + st;
     }
     var dateStr = tx.dateKind === "today" ? dict.date_today : dict.date_now;
     return { title: title, sub: sub, date: dateStr };
@@ -777,44 +805,44 @@
       if (ratio >= 1) {
         clearInterval(iv);
         var dict = I18N[state.lang];
-        var cap = Number(state.user.bonus) + Number(state.user.withdrawable);
-        var pctGain = +(1.2 + Math.random() * 0.8).toFixed(2);
-        var gain = +(cap * (pctGain / 100)).toFixed(2);
-
-        state.user.withdrawable = +(Number(state.user.withdrawable) + gain).toFixed(2);
-        state.user.ops = Math.max(0, Number(state.user.ops) - 1);
-
-        state.txs.unshift({
-          kind: "profit",
-          rate: pctGain.toFixed(2),
-          amount: gain,
-          dateKind: "now"
-        });
-
-        setText("trade-profit-amount", "+ $ " + gain.toFixed(2) + " USDT");
-        setText("trade-profit-rate", dict.profit_summary.replace("{rate}", pctGain.toFixed(2)));
-        if (banner) banner.classList.remove("hidden");
-
-        renderAll();
 
         fetch(API_BASE + "/trades/complete", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": "no-cache"
+          },
           body: JSON.stringify({
-            telegram_id: state.user.id,
-            gain: gain,
-            rate: pctGain
+            telegram_id: state.user.id
           })
         })
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (data) {
-            if (!data) return;
-            applyBackendUser(data.user || data);
-            if (Array.isArray(data.ranking)) state.leaders = data.ranking;
-            if (Array.isArray(data.transactions)) state.txs = data.transactions;
-            renderAll();
+          .then(function (r) {
+            return r.json().then(function (body) {
+              return { ok: r.ok, body: body };
+            });
           })
-          .catch(function () {});
+          .then(function (res) {
+            if (!res.ok || !res.body || !res.body.ok) {
+              showToast((res.body && res.body.detail) || dict.no_ops, true);
+              syncWithBackend();
+              return;
+            }
+
+            var gain = Number(res.body.profit_amount || 0);
+            var pctGain = Number(res.body.rate_pct || 0);
+
+            applyBackendUser(res.body.user || {});
+            setText("trade-profit-amount", "+ $ " + gain.toFixed(2) + " USDT");
+            setText("trade-profit-rate", dict.profit_summary.replace("{rate}", pctGain.toFixed(2)));
+            if (banner) banner.classList.remove("hidden");
+            renderAll();
+            syncWithBackend();
+          })
+          .catch(function () {
+            showToast("Error de conexión al guardar en el servidor", true);
+            syncWithBackend();
+          });
       }
     }, 100);
   }
@@ -846,23 +874,13 @@
       return;
     }
 
-    state.user.withdrawable = +(Number(state.user.withdrawable) - amt).toFixed(2);
-    state.txs.unshift({
-      kind: "withdraw",
-      net: state.withNet,
-      amount: -amt,
-      status: "Pendiente Admin",
-      dateKind: "now"
-    });
-
-    if (amtEl) amtEl.value = "";
-    showToast(dict.withdraw_ok, false);
-    renderAll();
-    openView("wallet");
-
     fetch(API_BASE + "/withdrawals", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-cache"
+      },
       body: JSON.stringify({
         telegram_id: state.user.id,
         username: state.user.username,
@@ -871,14 +889,27 @@
         wallet: addr
       })
     })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        if (!data) return;
-        applyBackendUser(data.user || data);
-        if (Array.isArray(data.transactions)) state.txs = data.transactions;
-        renderAll();
+      .then(function (r) {
+        return r.json().then(function (body) {
+          return { ok: r.ok, body: body };
+        });
       })
-      .catch(function () {});
+      .then(function (res) {
+        if (!res.ok || !res.body || !res.body.ok) {
+          showToast((res.body && res.body.detail) || dict.insufficient_err, true);
+          syncWithBackend();
+          return;
+        }
+        applyBackendUser(res.body.user || {});
+        if (amtEl) amtEl.value = "";
+        if (addrEl) addrEl.value = "";
+        showToast(dict.withdraw_ok, false);
+        renderAll();
+        openView("wallet");
+      })
+      .catch(function () {
+        showToast("Error de conexión al enviar el retiro", true);
+      });
   }
 
   function wireEvents() {
@@ -956,6 +987,7 @@
     if (finBtn) {
       finBtn.onclick = function () {
         state.trading = false;
+        syncWithBackend();
         openView("home");
       };
     }
@@ -966,6 +998,7 @@
         var b = byId("trade-result-banner");
         if (b && !b.classList.contains("hidden")) {
           state.trading = false;
+          syncWithBackend();
           openView("home");
         }
       };
@@ -1004,6 +1037,18 @@
       };
     }
 
+    var pasteBtn = byId("btn-paste-address");
+    if (pasteBtn) {
+      pasteBtn.onclick = function () {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          navigator.clipboard.readText().then(function (clip) {
+            var a = byId("withdraw-address");
+            if (a && clip) a.value = clip.trim();
+          }).catch(function () {});
+        }
+      };
+    }
+
     var maxBtn = byId("btn-max-withdraw");
     if (maxBtn) {
       maxBtn.onclick = function () {
@@ -1020,6 +1065,10 @@
 
   function init() {
     state.user.referrerId = extractStartRef();
+    try {
+      var savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+      if (savedLang && I18N[savedLang]) state.lang = savedLang;
+    } catch (e) {}
 
     if (window.Telegram && window.Telegram.WebApp) {
       try {
@@ -1032,7 +1081,9 @@
           if (fullName) state.user.name = fullName;
           if (tgUser.username) state.user.username = tgUser.username;
           if (tgUser.photo_url) state.user.photoUrl = tgUser.photo_url;
-          if (tgUser.language_code && I18N[tgUser.language_code.slice(0, 2).toLowerCase()]) {
+          var savedLangCheck = null;
+          try { savedLangCheck = localStorage.getItem(LANG_STORAGE_KEY); } catch (e2) {}
+          if (!savedLangCheck && tgUser.language_code && I18N[tgUser.language_code.slice(0, 2).toLowerCase()]) {
             state.lang = tgUser.language_code.slice(0, 2).toLowerCase();
           }
         }
