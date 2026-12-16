@@ -120,37 +120,47 @@ def _send_telegram_message_sync(
     if not bot_token:
         return False, "BOT_TOKEN no configurado en el servidor"
 
-    reply_markup = None
-    if button_text and button_url:
-        # FIX: Telegram exige reply_markup como string JSON, no como dict
-        reply_markup = json.dumps({
-            "inline_keyboard": [[{"text": button_text, "url": button_url}]]
-        })
+    clean_btn_text = (button_text or "").strip()
+    clean_btn_url = (button_url or "").strip()
+    clean_photo_url = (photo_url or "").strip()
+
+    reply_markup: Optional[dict] = None
+    if clean_btn_text and clean_btn_url:
+        # Telegram con payload JSON espera reply_markup como objeto (dict), no string JSON
+        reply_markup = {
+            "inline_keyboard": [[{"text": clean_btn_text, "url": clean_btn_url}]]
+        }
 
     for attempt in range(2):
         try:
-            if photo_url:
+            if clean_photo_url:
+                payload = {
+                    "chat_id": chat_id,
+                    "photo": clean_photo_url,
+                    "caption": text_msg,
+                    "parse_mode": "HTML",
+                }
+                if reply_markup is not None:
+                    payload["reply_markup"] = reply_markup
+
                 resp = requests.post(
                     f"https://api.telegram.org/bot{bot_token}/sendPhoto",
-                    json={
-                        "chat_id": chat_id,
-                        "photo": photo_url,
-                        "caption": text_msg,
-                        "parse_mode": "HTML",
-                        "reply_markup": reply_markup,
-                    },
+                    json=payload,
                     timeout=15,
                 )
             else:
+                payload = {
+                    "chat_id": chat_id,
+                    "text": text_msg,
+                    "parse_mode": "HTML",
+                    "disable_web_page_preview": False,
+                }
+                if reply_markup is not None:
+                    payload["reply_markup"] = reply_markup
+
                 resp = requests.post(
                     f"https://api.telegram.org/bot{bot_token}/sendMessage",
-                    json={
-                        "chat_id": chat_id,
-                        "text": text_msg,
-                        "parse_mode": "HTML",
-                        "disable_web_page_preview": False,
-                        "reply_markup": reply_markup,
-                    },
+                    json=payload,
                     timeout=15,
                 )
 
