@@ -1,5 +1,7 @@
 import os
 import random
+import logging
+import threading
 from datetime import datetime, timezone, timedelta
 from decimal import Decimal
 from typing import Optional
@@ -10,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -17,6 +20,8 @@ load_dotenv()
 from database import get_db, engine, Base
 from models import User, Transaction, Trade, Referral, RankingFakeUser
 from admin_routes import router as admin_router
+
+logger = logging.getLogger("flux.api")
 
 Base.metadata.create_all(bind=engine)
 
@@ -40,6 +45,7 @@ def _notify_referrer(referrer_telegram_id: int, referrer_lang: str, new_user_nam
     """Envía un mensaje de Telegram al patrocinador avisándole del nuevo referido."""
     bot_token = os.getenv("BOT_TOKEN", "").strip()
     if not bot_token:
+        logger.warning("BOT_TOKEN no configurado; no se pudo notificar al referidor %s", referrer_telegram_id)
         return
 
     texts = {
@@ -67,7 +73,7 @@ def _notify_referrer(referrer_telegram_id: int, referrer_lang: str, new_user_nam
     text = texts[lang]
 
     try:
-        requests.post(
+        resp = requests.post(
             f"https://api.telegram.org/bot{bot_token}/sendMessage",
             json={
                 "chat_id": referrer_telegram_id,
@@ -76,8 +82,15 @@ def _notify_referrer(referrer_telegram_id: int, referrer_lang: str, new_user_nam
             },
             timeout=10,
         )
-    except Exception:
-        pass
+        if not resp.ok:
+            logger.warning(
+                "Error de Telegram al notificar referidor %s: HTTP %s - %s",
+                referrer_telegram_id,
+                resp.status_code,
+                resp.text[:200],
+            )
+    except Exception as exc:
+        logger.warning("Excepción al notificar referidor %s: %s", referrer_telegram_id, exc)
 
 
 class SessionRequest(BaseModel):
@@ -172,6 +185,10 @@ def _parse_referrer_id(
             ref_id = int(raw_id)
             if ref_id != referred_telegram_id:
                 return ref_id
+    elif clean.isdigit():
+        ref_id = int(clean)
+        if ref_id != referred_telegram_id:
+            return ref_id
     return None
 
 
@@ -329,6 +346,15 @@ def session_or_register(payload: SessionRequest, db: Session = Depends(get_db)):
     first_name = raw_name.strip()[:128] or "Usuario"
     photo_url = payload.photo_url.strip() if payload.photo_url else None
 
+    ref_id = _parse_referrer_id(payload.start_param, payload.referrer_id, payload.telegram_id)
+    valid_referrer = None
+    if ref_id:
+        valid_referrer = (
+            db.query(User)
+            .filter(User.telegram_id == ref_id, User.is_banned == False)  # noqa: E712
+            .first()
+        )
+
     user = db.query(User).filter(User.telegram_id == payload.telegram_id).first()
 
     if user:
@@ -341,18 +367,49 @@ def session_or_register(payload: SessionRequest, db: Session = Depends(get_db)):
         if photo_url:
             user.photo_url = photo_url
         _sync_daily_ops(user)
+
+        newly_linked_referrer = None
+        if valid_referrer and not user.referred_by_telegram_id and valid_referrer.referred_by_telegram_id != user.telegram_id:
+            existing_ref = (
+                db.query(Referral)
+                .filter(Referral.referred_telegram_id == user.telegram_id)
+                .first()
+            )
+            if not existing_ref:
+                try:
+                    user.referred_by_telegram_id = valid_referrer.telegram_id
+                    db.add(
+                        Referral(
+                            referrer_telegram_id=valid_referrer.telegram_id,
+                            referred_telegram_id=user.telegram_id,
+                            extra_op_granted=True,
+                            commission_earned=Decimal("0.00"),
+                        )
+                    )
+                    valid_referrer.referrals_count = (valid_referrer.referrals_count or 0) + 1
+                    valid_referrer.extra_ops = (valid_referrer.extra_ops or 0) + 1
+                    newly_linked_referrer = valid_referrer
+                except Exception as exc:
+                    logger.warning("No se pudo vincular referido tardío para %s: %s", user.telegram_id, exc)
+
         db.commit()
         db.refresh(user)
-        return {"ok": True, "user": _serialize_user(user, db)}
 
-    ref_id = _parse_referrer_id(payload.start_param, payload.referrer_id, payload.telegram_id)
-    valid_referrer = None
-    if ref_id:
-        valid_referrer = (
-            db.query(User)
-            .filter(User.telegram_id == ref_id, User.is_banned == False)  # noqa: E712
-            .first()
-        )
+        if newly_linked_referrer:
+            try:
+                threading.Thread(
+                    target=_notify_referrer,
+                    args=(
+                        newly_linked_referrer.telegram_id,
+                        newly_linked_referrer.lang or "es",
+                        user.first_name or "Usuario",
+                    ),
+                    daemon=True,
+                ).start()
+            except Exception as exc:
+                logger.warning("Error lanzando hilo de notificación tardía: %s", exc)
+
+        return {"ok": True, "user": _serialize_user(user, db)}
 
     now = _now_utc()
     new_user = User(
@@ -363,7 +420,7 @@ def session_or_register(payload: SessionRequest, db: Session = Depends(get_db)):
         lang=lang,
         bonus=Decimal("15.00"),
         withdrawable=Decimal("0.00"),
-        referred_by_telegram_id=valid_referrer.telegram_id if valid_referrer else None,
+        referred_by_telegram_id=None,
         daily_ops_available=1,
         extra_ops=0,
         ops_used_today=0,
@@ -373,6 +430,8 @@ def session_or_register(payload: SessionRequest, db: Session = Depends(get_db)):
         is_banned=False,
     )
     db.add(new_user)
+    # Persistir primero el usuario en la transacción para cumplir la FK de referrals
+    db.flush()
 
     db.add(
         Transaction(
@@ -384,32 +443,47 @@ def session_or_register(payload: SessionRequest, db: Session = Depends(get_db)):
         )
     )
 
-    if valid_referrer:
-        db.add(
-            Referral(
-                referrer_telegram_id=valid_referrer.telegram_id,
-                referred_telegram_id=new_user.telegram_id,
-                extra_op_granted=True,
-                commission_earned=Decimal("0.00"),
+    attached_referrer = None
+    if valid_referrer and valid_referrer.referred_by_telegram_id != new_user.telegram_id:
+        try:
+            new_user.referred_by_telegram_id = valid_referrer.telegram_id
+            db.add(
+                Referral(
+                    referrer_telegram_id=valid_referrer.telegram_id,
+                    referred_telegram_id=new_user.telegram_id,
+                    extra_op_granted=True,
+                    commission_earned=Decimal("0.00"),
+                )
             )
-        )
-        valid_referrer.referrals_count = (valid_referrer.referrals_count or 0) + 1
-        valid_referrer.extra_ops = (valid_referrer.extra_ops or 0) + 1
+            valid_referrer.referrals_count = (valid_referrer.referrals_count or 0) + 1
+            valid_referrer.extra_ops = (valid_referrer.extra_ops or 0) + 1
+            attached_referrer = valid_referrer
+        except IntegrityError as exc:
+            logger.warning("IntegrityError al crear referido %s -> %s: %s", valid_referrer.telegram_id, new_user.telegram_id, exc)
+            new_user.referred_by_telegram_id = None
+            attached_referrer = None
+        except Exception as exc:
+            logger.warning("Error al procesar referido %s -> %s: %s", valid_referrer.telegram_id, new_user.telegram_id, exc)
+            new_user.referred_by_telegram_id = None
+            attached_referrer = None
 
     db.commit()
     db.refresh(new_user)
 
     # ✅ NOTIFICAR AL PATROCINADOR (después del commit, en background)
-    if valid_referrer:
+    if attached_referrer:
         try:
-            import threading
             threading.Thread(
                 target=_notify_referrer,
-                args=(valid_referrer.telegram_id, valid_referrer.lang or "es", new_user.first_name or "Usuario"),
+                args=(
+                    attached_referrer.telegram_id,
+                    attached_referrer.lang or "es",
+                    new_user.first_name or "Usuario",
+                ),
                 daemon=True,
             ).start()
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Error lanzando hilo de notificación de referido: %s", exc)
 
     return {"ok": True, "user": _serialize_user(new_user, db)}
 
