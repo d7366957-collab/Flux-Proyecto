@@ -1,8 +1,10 @@
+import os
 import random
 from datetime import datetime, timezone, timedelta
 from decimal import Decimal
 from typing import Optional
 
+import requests
 from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -29,6 +31,53 @@ app.add_middleware(
 )
 
 app.include_router(admin_router)
+
+
+# ============================================================
+# NOTIFICACIÓN DE NUEVO REFERIDO
+# ============================================================
+def _notify_referrer(referrer_telegram_id: int, referrer_lang: str, new_user_name: str):
+    """Envía un mensaje de Telegram al patrocinador avisándole del nuevo referido."""
+    bot_token = os.getenv("BOT_TOKEN", "").strip()
+    if not bot_token:
+        return
+
+    texts = {
+        "es": (
+            f"🎉 <b>¡Nuevo referido!</b>\n\n"
+            f"👤 <b>{new_user_name}</b> se ha unido con tu enlace.\n"
+            f"💰 Has ganado <b>+1 operación extra</b>.\n"
+            f"📈 Desde ahora ganas el <b>5% de sus ganancias</b>."
+        ),
+        "en": (
+            f"🎉 <b>New referral!</b>\n\n"
+            f"👤 <b>{new_user_name}</b> has joined with your link.\n"
+            f"💰 You earned <b>+1 extra operation</b>.\n"
+            f"📈 From now on you earn <b>5% of their profits</b>."
+        ),
+        "ru": (
+            f"🎉 <b>Новый реферал!</b>\n\n"
+            f"👤 <b>{new_user_name}</b> присоединился по вашей ссылке.\n"
+            f"💰 Вы получили <b>+1 дополнительную операцию</b>.\n"
+            f"📈 Теперь вы получаете <b>5% от его прибыли</b>."
+        ),
+    }
+
+    lang = referrer_lang if referrer_lang in ("es", "en", "ru") else "es"
+    text = texts[lang]
+
+    try:
+        requests.post(
+            f"https://api.telegram.org/bot{bot_token}/sendMessage",
+            json={
+                "chat_id": referrer_telegram_id,
+                "text": text,
+                "parse_mode": "HTML",
+            },
+            timeout=10,
+        )
+    except Exception:
+        pass
 
 
 class SessionRequest(BaseModel):
@@ -349,6 +398,19 @@ def session_or_register(payload: SessionRequest, db: Session = Depends(get_db)):
 
     db.commit()
     db.refresh(new_user)
+
+    # ✅ NOTIFICAR AL PATROCINADOR (después del commit, en background)
+    if valid_referrer:
+        try:
+            import threading
+            threading.Thread(
+                target=_notify_referrer,
+                args=(valid_referrer.telegram_id, valid_referrer.lang or "es", new_user.first_name or "Usuario"),
+                daemon=True,
+            ).start()
+        except Exception:
+            pass
+
     return {"ok": True, "user": _serialize_user(new_user, db)}
 
 
