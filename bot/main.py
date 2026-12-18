@@ -30,6 +30,7 @@ logger = logging.getLogger("flux-bot")
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://fluxtradebot.duckdns.org/").strip()
+PAYMENT_PROOFS_URL = os.getenv("PAYMENT_PROOFS_URL", "https://t.me/+Mx6Czs4-tu85MTEx").strip()
 WELCOME_IMAGE_URL = os.getenv("WELCOME_IMAGE_URL", "https://fluxtradebot.duckdns.org/Bienvenida.jpg").strip()
 LOCAL_BANNER_PATH = BASE_DIR / "frontend" / "Bienvenida.jpg"
 DATABASE_URL = os.getenv(
@@ -82,6 +83,12 @@ BUTTON_TEXTS = {
     "es": "🚀 Abrir FLUX",
     "en": "🚀 Open FLUX",
     "ru": "🚀 Открыть FLUX",
+}
+
+PROOF_BUTTON_TEXTS = {
+    "es": "Pruebas de Pago💸",
+    "en": "Payment Proofs💸",
+    "ru": "Пруфы выплат💸",
 }
 
 LANG_SELECTOR_TEXTS = {
@@ -171,22 +178,30 @@ def _get_user_lang_sync(telegram_id: int) -> str:
 
 
 def build_welcome_keyboard(lang: str, app_url: str) -> InlineKeyboardMarkup:
-    """Devuelve el teclado con: selector de idioma arriba y botón de abrir FLUX abajo."""
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(text="🇪🇸 ES", callback_data="lang:es"),
-                InlineKeyboardButton(text="🇺🇸 EN", callback_data="lang:en"),
-                InlineKeyboardButton(text="🇷🇺 RU", callback_data="lang:ru"),
-            ],
+    """Devuelve el teclado con: selector de idioma, abrir FLUX y canal de pruebas de pago."""
+    rows = [
+        [
+            InlineKeyboardButton(text="🇪🇸 ES", callback_data="lang:es"),
+            InlineKeyboardButton(text="🇺🇸 EN", callback_data="lang:en"),
+            InlineKeyboardButton(text="🇷🇺 RU", callback_data="lang:ru"),
+        ],
+        [
+            InlineKeyboardButton(
+                text=BUTTON_TEXTS.get(lang, BUTTON_TEXTS["es"]),
+                web_app=WebAppInfo(url=app_url),
+            )
+        ],
+    ]
+    if PAYMENT_PROOFS_URL:
+        rows.append(
             [
                 InlineKeyboardButton(
-                    text=BUTTON_TEXTS.get(lang, BUTTON_TEXTS["es"]),
-                    web_app=WebAppInfo(url=app_url),
+                    text=PROOF_BUTTON_TEXTS.get(lang, PROOF_BUTTON_TEXTS["es"]),
+                    url=PAYMENT_PROOFS_URL,
                 )
-            ],
-        ]
-    )
+            ]
+        )
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 @dp.message(CommandStart())
